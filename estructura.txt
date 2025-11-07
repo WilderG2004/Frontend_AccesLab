@@ -1,0 +1,1408 @@
+Listado de rutas de carpetas para el volumen OS
+El número de serie del volumen es 8C9C-3F17
+C:.
+|   .flutter-plugins-dependencies
+|   .gitignore
+|   .metadata
+|   analysis_options.yaml
+|   estructura.txt
+|   flutter_01.log
+|   login.iml
+|   pubspec.lock
+|   pubspec.yaml
+|   README.md
+|   
++---.dart_tool
+|   |   package_config.json
+|   |   package_graph.json
+|   |   version
+|   |   
+|   +---chrome-device
+|   |   \---Default
+|   |       |   Account Web Data
+|   |       |   Account Web Data-journal
+|   |       |   Affiliation Database
+|   |       |   Affiliation Database-journal
+|   |       |   BookmarkMergedSurfaceOrdering
+|   |       |   BrowsingTopicsSiteData
+|   |       |   BrowsingTopicsSiteData-journal
+|   |       |   BrowsingTopicsState
+|   |       |   DIPS
+|   |       |   DIPS-wal
+|   |       |   Favicons
+|   |       |   Favicons-journal
+|   |       |   heavy_ad_intervention_opt_out.db
+|   |       |   heavy_ad_intervention_opt_out.db-journal
+|   |       |   History
+|   |       |   History-journal
+|   |       |   LOCK
+|   |       |   LOG
+|   |       |   LOG.old
+|   |       |   Login Data
+|   |       |   Login Data For Account
+|   |       |   Login Data For Account-journal
+|   |       |   Login Data-journal
+|   |       |   Network Action Predictor
+|   |       |   Network Action Predictor-journal
+|   |       |   passkey_enclave_state
+|   |       |   Preferences
+|   |       |   PreferredApps
+|   |       |   README
+|   |       |   Secure Preferences
+|   |       |   ServerCertificate
+|   |       |   ServerCertificate-journal
+|   |       |   SharedStorage
+|   |       |   SharedStorage-wal
+|   |       |   Shortcuts
+|   |       |   Shortcuts-journal
+|   |       |   Top Sites
+|   |       |   Top Sites-journal
+|   |       |   trusted_vault.pb
+|   |       |   Web Data
+|   |       |   Web Data-journal
+|   |       |   
+|   |       +---AutofillStrikeDatabase
+|   |       |       LOCK
+|   |       |       LOG
+|   |       |       LOG.old
+|   |       |       
+|   |       +---blob_storage
+|   |       |   +---05fdb4e8-b576-4444-b987-e7e4eb186bcb
+|   |       |   +---080e2291-be70-445b-90b6-7a50959f2790
+|   |       |   +---0f79fa94-8e21-4168-a21d-2adbd1387df7
+|   |       |   +---192225fe-377c-49d6-84b1-32f6513346cc
+|   |       |   +---1b79b8e1-fc7d-46d5-b4f9-c99223d2534b
+|   |       |   +---214d57cb-5e52-4189-9be8-e19833a5dd08
+|   |       |   +---250518fb-25f7-47f5-b2c4-1ee547090a69
+|   |       |   +---262082b9-16aa-49a4-a394-9a55d752511c
+|   |       |   +---344a57bc-cd33-449a-8466-6f9f3a446b48
+|   |       |   +---4061db38-41f9-460e-a248-9e195f0babbb
+|   |       |   +---4489fce9-4a1c-49bf-b166-d882dea14162
+|   |       |   +---4cbd824d-0018-4209-80aa-2a895d344176
+|   |       |   +---4d6d4236-c5f0-458d-a0a8-501919cdbe1e
+|   |       |   +---4d9d6a47-8da4-451a-887e-5e0b0dc5b470
+|   |       |   +---4ff262ed-a9ca-4dd2-91a4-1ce0f85f6ed4
+|   |       |   +---5b3a89dc-1ce5-454a-80f3-da93763b8220
+|   |       |   +---634d7a21-9043-4026-a150-53ee4ed61483
+|   |       |   +---64c5b41b-066a-4975-8610-0b9cac6fbe81
+|   |       |   +---704fa740-5a4f-40d7-bf1e-2e5e5340666a
+|   |       |   +---7354eee7-069b-4249-9a68-5f1a5bffca50
+|   |       |   +---76d70a42-bb91-4d0e-9cb0-1b9955c47f78
+|   |       |   +---7bbf0bed-f1b1-48c9-b2e6-a74ba8e840f9
+|   |       |   +---7d07cc46-1306-4723-b156-a1dcf7b4bd5f
+|   |       |   +---810997ed-ce93-4e93-a454-161a71f14661
+|   |       |   +---84e6462f-404f-4dd5-8d49-fb4404213fa7
+|   |       |   +---8de1d9a6-d302-4afb-9e22-782d50443672
+|   |       |   +---9d242afe-6120-4b5b-9773-cf2aea4580fe
+|   |       |   +---9f848e7b-d56a-4f60-bcc2-3a3845fcb6fa
+|   |       |   +---a0ff83aa-5a67-492f-9044-c9539e10756a
+|   |       |   +---a6290b96-ba59-4e6a-a651-a80170db5ab3
+|   |       |   +---a79650e5-e8a6-4c79-b5f0-153d7af65919
+|   |       |   +---ae7589f6-d529-4d53-a949-ac5ae0f28d08
+|   |       |   +---b1b682b6-73ed-4601-a046-ff00db2f5501
+|   |       |   +---b40b02c8-7532-48f0-9153-dc55b4198688
+|   |       |   +---b7eaa45a-d611-4d3f-abb3-6f74f7f8d27b
+|   |       |   +---bb6b72b5-3126-4963-bb54-8cdc797c18c8
+|   |       |   +---c45a23d1-9fad-424c-84e8-aa374577a3f9
+|   |       |   +---ca67192d-54f0-4971-9dd8-6c1e9cfd549e
+|   |       |   +---cae62b6c-92d9-49de-8904-e2b6200b7a7b
+|   |       |   +---cbc62e1e-1c03-4e25-84f4-9abd1b7f9ce3
+|   |       |   +---d29dd2b3-e582-46fa-ab5e-8cfca747907b
+|   |       |   +---d82b6e4f-91eb-41c0-aa5d-7806beb725c6
+|   |       |   +---ddafaed5-4f27-454e-9e56-ae910fdcf67f
+|   |       |   +---df23b29a-57aa-43b4-974c-1808e88c4bfc
+|   |       |   +---df5af0b5-00c2-4681-96d4-74425431d8c5
+|   |       |   +---e00d2f54-cdb6-48f5-a76a-5427f415fff2
+|   |       |   +---e1de6525-a14b-4f68-a542-2446772d8af6
+|   |       |   +---e8fbbea8-1afa-4049-af18-cb15d84775a7
+|   |       |   +---eda15de7-d5e5-4666-9ab4-b28729d68f9b
+|   |       |   +---f1e3bfa1-05ba-46b2-b2f4-6a30aaa1c44e
+|   |       |   \---f9304745-d311-40c2-8796-5282b19650f6
+|   |       +---BudgetDatabase
+|   |       |       LOCK
+|   |       |       LOG
+|   |       |       LOG.old
+|   |       |       
+|   |       +---chrome_cart_db
+|   |       |       LOCK
+|   |       |       LOG
+|   |       |       LOG.old
+|   |       |       
+|   |       +---ClientCertificates
+|   |       |       LOCK
+|   |       |       LOG
+|   |       |       LOG.old
+|   |       |       
+|   |       +---commerce_subscription_db
+|   |       |       LOCK
+|   |       |       LOG
+|   |       |       LOG.old
+|   |       |       
+|   |       +---discounts_db
+|   |       |       LOCK
+|   |       |       LOG
+|   |       |       LOG.old
+|   |       |       
+|   |       +---discount_infos_db
+|   |       |       LOCK
+|   |       |       LOG
+|   |       |       LOG.old
+|   |       |       
+|   |       +---Download Service
+|   |       |   +---EntryDB
+|   |       |   |       LOCK
+|   |       |   |       LOG
+|   |       |   |       LOG.old
+|   |       |   |       
+|   |       |   \---Files
+|   |       +---Extension Rules
+|   |       |       000003.log
+|   |       |       CURRENT
+|   |       |       LOCK
+|   |       |       LOG
+|   |       |       MANIFEST-000001
+|   |       |       
+|   |       +---Extension Scripts
+|   |       |       000003.log
+|   |       |       CURRENT
+|   |       |       LOCK
+|   |       |       LOG
+|   |       |       MANIFEST-000001
+|   |       |       
+|   |       +---Extension State
+|   |       |       000003.log
+|   |       |       CURRENT
+|   |       |       LOCK
+|   |       |       LOG
+|   |       |       LOG.old
+|   |       |       MANIFEST-000001
+|   |       |       
+|   |       +---Feature Engagement Tracker
+|   |       |   +---AvailabilityDB
+|   |       |   |       LOCK
+|   |       |   |       LOG
+|   |       |   |       LOG.old
+|   |       |   |       
+|   |       |   \---EventDB
+|   |       |           LOCK
+|   |       |           LOG
+|   |       |           LOG.old
+|   |       |           
+|   |       +---GCM Store
+|   |       |   |   000003.log
+|   |       |   |   CURRENT
+|   |       |   |   LOCK
+|   |       |   |   LOG
+|   |       |   |   LOG.old
+|   |       |   |   MANIFEST-000001
+|   |       |   |   
+|   |       |   \---Encryption
+|   |       |           000003.log
+|   |       |           CURRENT
+|   |       |           LOCK
+|   |       |           LOG
+|   |       |           LOG.old
+|   |       |           MANIFEST-000001
+|   |       |           
+|   |       +---Local Storage
+|   |       |   \---leveldb
+|   |       |           000003.log
+|   |       |           CURRENT
+|   |       |           LOCK
+|   |       |           LOG
+|   |       |           LOG.old
+|   |       |           MANIFEST-000001
+|   |       |           
+|   |       +---Network
+|   |       |       Cookies
+|   |       |       Cookies-journal
+|   |       |       Network Persistent State
+|   |       |       NetworkDataMigrated
+|   |       |       Reporting and NEL
+|   |       |       Reporting and NEL-journal
+|   |       |       TransportSecurity
+|   |       |       Trust Tokens
+|   |       |       Trust Tokens-journal
+|   |       |       
+|   |       +---optimization_guide_hint_cache_store
+|   |       |       LOCK
+|   |       |       LOG
+|   |       |       LOG.old
+|   |       |       
+|   |       +---parcel_tracking_db
+|   |       |       LOCK
+|   |       |       LOG
+|   |       |       LOG.old
+|   |       |       
+|   |       +---PersistentOriginTrials
+|   |       |       LOCK
+|   |       |       LOG
+|   |       |       LOG.old
+|   |       |       
+|   |       +---Safe Browsing Network
+|   |       |       NetworkDataMigrated
+|   |       |       Safe Browsing Cookies
+|   |       |       Safe Browsing Cookies-journal
+|   |       |       
+|   |       +---Segmentation Platform
+|   |       |   +---SegmentInfoDB
+|   |       |   |       LOCK
+|   |       |   |       LOG
+|   |       |   |       LOG.old
+|   |       |   |       
+|   |       |   +---SignalDB
+|   |       |   |       LOCK
+|   |       |   |       LOG
+|   |       |   |       LOG.old
+|   |       |   |       
+|   |       |   \---SignalStorageConfigDB
+|   |       |           LOCK
+|   |       |           LOG
+|   |       |           LOG.old
+|   |       |           
+|   |       +---Service Worker
+|   |       |   +---Database
+|   |       |   |       000003.log
+|   |       |   |       CURRENT
+|   |       |   |       LOCK
+|   |       |   |       LOG
+|   |       |   |       LOG.old
+|   |       |   |       MANIFEST-000001
+|   |       |   |       
+|   |       |   \---ScriptCache
+|   |       |       |   2cc80dabc69f58b6_0
+|   |       |       |   4cb013792b196a35_0
+|   |       |       |   4cb013792b196a35_1
+|   |       |       |   index
+|   |       |       |   
+|   |       |       \---index-dir
+|   |       |               the-real-index
+|   |       |               
+|   |       +---Session Storage
+|   |       |       000003.log
+|   |       |       CURRENT
+|   |       |       LOCK
+|   |       |       LOG
+|   |       |       LOG.old
+|   |       |       MANIFEST-000001
+|   |       |       
+|   |       +---Sessions
+|   |       |       Session_13406214973203862
+|   |       |       Session_13406218207613114
+|   |       |       Session_13406220682414545
+|   |       |       Session_13406220901679292
+|   |       |       Session_13406222639926706
+|   |       |       Session_13406223970205489
+|   |       |       Session_13406224091733666
+|   |       |       Session_13406224583971489
+|   |       |       Session_13406225290573370
+|   |       |       Session_13406226283413557
+|   |       |       Session_13406228700532840
+|   |       |       Session_13406228796104228
+|   |       |       Session_13406229258351720
+|   |       |       Session_13406229365527393
+|   |       |       Session_13406229520748100
+|   |       |       Session_13406233918305345
+|   |       |       Session_13406236597621337
+|   |       |       Session_13406253984603169
+|   |       |       Session_13406254441321231
+|   |       |       Session_13406256515581228
+|   |       |       Session_13406256640806268
+|   |       |       Session_13406256997903664
+|   |       |       Session_13406314372669114
+|   |       |       Session_13406323026221353
+|   |       |       Session_13406323198310812
+|   |       |       Session_13406323638905255
+|   |       |       Session_13406323725340646
+|   |       |       Session_13406323847043823
+|   |       |       Session_13406324251117519
+|   |       |       Session_13406325619162070
+|   |       |       Session_13406326302461487
+|   |       |       Session_13406326854758960
+|   |       |       Session_13406327012827960
+|   |       |       Session_13406327330769205
+|   |       |       Session_13406327374408507
+|   |       |       Session_13406327424102988
+|   |       |       Session_13406327879397735
+|   |       |       Session_13406348026659515
+|   |       |       Session_13406359455686014
+|   |       |       Session_13406359456105760
+|   |       |       Session_13406359556461967
+|   |       |       Session_13406359661381156
+|   |       |       Session_13406360055247380
+|   |       |       Session_13406360192554016
+|   |       |       Session_13406823943578877
+|   |       |       Session_13406824203353936
+|   |       |       Session_13406824473139344
+|   |       |       Session_13406824517515162
+|   |       |       Session_13406851402723644
+|   |       |       Session_13406853205719539
+|   |       |       Session_13406860036410400
+|   |       |       Session_13406954081087497
+|   |       |       Tabs_13406218161520741
+|   |       |       Tabs_13406218207910606
+|   |       |       Tabs_13406220682933172
+|   |       |       Tabs_13406220901966510
+|   |       |       Tabs_13406222640189285
+|   |       |       Tabs_13406223970617680
+|   |       |       Tabs_13406224092442456
+|   |       |       Tabs_13406224584289455
+|   |       |       Tabs_13406225290855669
+|   |       |       Tabs_13406226283726967
+|   |       |       Tabs_13406228701319044
+|   |       |       Tabs_13406228796557179
+|   |       |       Tabs_13406229258616922
+|   |       |       Tabs_13406229365757015
+|   |       |       Tabs_13406229521537879
+|   |       |       Tabs_13406233918699801
+|   |       |       Tabs_13406236597929601
+|   |       |       Tabs_13406253984999832
+|   |       |       Tabs_13406254442035093
+|   |       |       Tabs_13406256515889876
+|   |       |       Tabs_13406256641235442
+|   |       |       Tabs_13406256998651723
+|   |       |       Tabs_13406314372910864
+|   |       |       Tabs_13406323027140132
+|   |       |       Tabs_13406323199005319
+|   |       |       Tabs_13406323639286915
+|   |       |       Tabs_13406323725941897
+|   |       |       Tabs_13406323847291949
+|   |       |       Tabs_13406324252298429
+|   |       |       Tabs_13406325619500534
+|   |       |       Tabs_13406326302898743
+|   |       |       Tabs_13406326855532218
+|   |       |       Tabs_13406327013131439
+|   |       |       Tabs_13406327331312261
+|   |       |       Tabs_13406327374691450
+|   |       |       Tabs_13406327424311475
+|   |       |       Tabs_13406327879680865
+|   |       |       Tabs_13406348027055108
+|   |       |       Tabs_13406359457996835
+|   |       |       Tabs_13406359457997723
+|   |       |       Tabs_13406359558941891
+|   |       |       Tabs_13406359663794577
+|   |       |       Tabs_13406360055558738
+|   |       |       Tabs_13406360192946785
+|   |       |       Tabs_13406823943766517
+|   |       |       Tabs_13406824203854182
+|   |       |       Tabs_13406824473932979
+|   |       |       Tabs_13406824518754394
+|   |       |       Tabs_13406851403136257
+|   |       |       Tabs_13406853206037460
+|   |       |       Tabs_13406860036597335
+|   |       |       Tabs_13406954081543292
+|   |       |       
+|   |       +---Shared Dictionary
+|   |       |   |   db
+|   |       |   |   db-journal
+|   |       |   |   
+|   |       |   \---cache
+|   |       |       |   index
+|   |       |       |   
+|   |       |       \---index-dir
+|   |       |               the-real-index
+|   |       |               
+|   |       +---shared_proto_db
+|   |       |   |   000003.log
+|   |       |   |   000004.log
+|   |       |   |   000005.ldb
+|   |       |   |   000007.log
+|   |       |   |   000008.ldb
+|   |       |   |   000010.log
+|   |       |   |   000011.ldb
+|   |       |   |   000013.ldb
+|   |       |   |   000013.log
+|   |       |   |   000014.ldb
+|   |       |   |   000015.log
+|   |       |   |   000016.ldb
+|   |       |   |   000018.log
+|   |       |   |   000020.ldb
+|   |       |   |   CURRENT
+|   |       |   |   LOCK
+|   |       |   |   LOG
+|   |       |   |   LOG.old
+|   |       |   |   MANIFEST-000001
+|   |       |   |   
+|   |       |   \---metadata
+|   |       |           000003.log
+|   |       |           CURRENT
+|   |       |           LOCK
+|   |       |           LOG
+|   |       |           LOG.old
+|   |       |           MANIFEST-000001
+|   |       |           
+|   |       +---Site Characteristics Database
+|   |       |       000003.log
+|   |       |       CURRENT
+|   |       |       LOCK
+|   |       |       LOG
+|   |       |       LOG.old
+|   |       |       MANIFEST-000001
+|   |       |       
+|   |       +---Sync Data
+|   |       |   \---LevelDB
+|   |       |           000003.log
+|   |       |           CURRENT
+|   |       |           LOCK
+|   |       |           LOG
+|   |       |           LOG.old
+|   |       |           MANIFEST-000001
+|   |       |           
+|   |       \---WebStorage
+|   |               QuotaManager
+|   |               QuotaManager-journal
+|   |               
+|   +---dartpad
+|   |       web_plugin_registrant.dart
+|   |       
+|   \---extension_discovery
+|           vs_code.json
+|           
++---.idea
+|   |   modules.xml
+|   |   workspace.xml
+|   |   
+|   +---libraries
+|   |       Dart_SDK.xml
+|   |       KotlinJavaRuntime.xml
+|   |       
+|   \---runConfigurations
+|           main_dart.xml
+|           
++---android
+|   |   .gitignore
+|   |   build.gradle.kts
+|   |   gradle.properties
+|   |   gradlew
+|   |   gradlew.bat
+|   |   local.properties
+|   |   login_android.iml
+|   |   settings.gradle.kts
+|   |   
+|   +---.gradle
+|   |   |   file-system.probe
+|   |   |   
+|   |   +---8.12
+|   |   |   |   gc.properties
+|   |   |   |   
+|   |   |   +---checksums
+|   |   |   |       checksums.lock
+|   |   |   |       md5-checksums.bin
+|   |   |   |       sha1-checksums.bin
+|   |   |   |       
+|   |   |   +---executionHistory
+|   |   |   |       executionHistory.bin
+|   |   |   |       executionHistory.lock
+|   |   |   |       
+|   |   |   +---expanded
+|   |   |   +---fileChanges
+|   |   |   |       last-build.bin
+|   |   |   |       
+|   |   |   +---fileHashes
+|   |   |   |       fileHashes.bin
+|   |   |   |       fileHashes.lock
+|   |   |   |       resourceHashesCache.bin
+|   |   |   |       
+|   |   |   \---vcsMetadata
+|   |   +---buildOutputCleanup
+|   |   |       buildOutputCleanup.lock
+|   |   |       cache.properties
+|   |   |       outputFiles.bin
+|   |   |       
+|   |   +---nb-cache
+|   |   |   |   subprojects.ser
+|   |   |   |   
+|   |   |   +---android-2129613068
+|   |   |   |       project-info.ser
+|   |   |   |       
+|   |   |   +---android-756853129
+|   |   |   |       project-info.ser
+|   |   |   |       
+|   |   |   +---android-810593610
+|   |   |   |       project-info.ser
+|   |   |   |       
+|   |   |   +---app-1811975996
+|   |   |   |       project-info.ser
+|   |   |   |       
+|   |   |   +---app-303672325
+|   |   |   |       project-info.ser
+|   |   |   |       
+|   |   |   +---app-446914873
+|   |   |   |       project-info.ser
+|   |   |   |       
+|   |   |   \---trust
+|   |   |           5357B3C4E56E035BCF0A8F8F06A88AB229C3AA771EFDB2D4D53676B52B9F36AD
+|   |   |           E8CE0DE01FD2EB249A53EB2BFEFA972DD4E38C7B7EB695AC1B89FC661FB4A81D
+|   |   |           F443A64F7CC22D7AF5D98F4FE908B723AF20FA59AF210CFFBAEBCE596B1CBA3D
+|   |   |           
+|   |   +---noVersion
+|   |   |       buildLogic.lock
+|   |   |       
+|   |   \---vcs-1
+|   |           gc.properties
+|   |           
+|   +---.kotlin
+|   |   \---sessions
+|   +---app
+|   |   |   build.gradle.kts
+|   |   |   
+|   |   \---src
+|   |       +---debug
+|   |       |       AndroidManifest.xml
+|   |       |       
+|   |       +---main
+|   |       |   |   AndroidManifest.xml
+|   |       |   |   
+|   |       |   +---java
+|   |       |   |   \---io
+|   |       |   |       \---flutter
+|   |       |   |           \---plugins
+|   |       |   |                   GeneratedPluginRegistrant.java
+|   |       |   |                   
+|   |       |   +---kotlin
+|   |       |   |   \---com
+|   |       |   |       \---example
+|   |       |   |           \---login
+|   |       |   |                   MainActivity.kt
+|   |       |   |                   
+|   |       |   \---res
+|   |       |       +---drawable
+|   |       |       |       launch_background.xml
+|   |       |       |       
+|   |       |       +---drawable-v21
+|   |       |       |       launch_background.xml
+|   |       |       |       
+|   |       |       +---mipmap-hdpi
+|   |       |       |       ic_launcher.png
+|   |       |       |       
+|   |       |       +---mipmap-mdpi
+|   |       |       |       ic_launcher.png
+|   |       |       |       
+|   |       |       +---mipmap-xhdpi
+|   |       |       |       ic_launcher.png
+|   |       |       |       
+|   |       |       +---mipmap-xxhdpi
+|   |       |       |       ic_launcher.png
+|   |       |       |       
+|   |       |       +---mipmap-xxxhdpi
+|   |       |       |       ic_launcher.png
+|   |       |       |       
+|   |       |       +---values
+|   |       |       |       styles.xml
+|   |       |       |       
+|   |       |       \---values-night
+|   |       |               styles.xml
+|   |       |               
+|   |       \---profile
+|   |               AndroidManifest.xml
+|   |               
+|   \---gradle
+|       \---wrapper
+|               gradle-wrapper.jar
+|               gradle-wrapper.properties
+|               
++---assets
+|   \---images
+|           ACCESSLAB.png
+|           Balanza.jpg
+|           lab.png
+|           login.jpg
+|           logito.png
+|           microscopio.jpg
+|           multi.jpg
+|           osciloscopio.jpg
+|           reserva.png
+|           
++---build
+|   |   892b637c16d52470fb7b14b9d9897587.cache.dill.track.dill
+|   |   
+|   +---0bdcededdf49c4c49a51fcdeecbaaf2c
+|   |       gen_dart_plugin_registrant.stamp
+|   |       gen_localizations.stamp
+|   |       _composite.stamp
+|   |       
+|   +---6ccdbfd1c79d0a12d90c9f65cea792f6
+|   |       gen_dart_plugin_registrant.stamp
+|   |       gen_localizations.stamp
+|   |       _composite.stamp
+|   |       
+|   +---7ba9b08e87f40705e5268e6da27a6945
+|   |       gen_dart_plugin_registrant.stamp
+|   |       gen_localizations.stamp
+|   |       _composite.stamp
+|   |       
+|   +---afeb84ecd1e8fa3d43a6e60cc87c92a3
+|   |       gen_dart_plugin_registrant.stamp
+|   |       gen_localizations.stamp
+|   |       _composite.stamp
+|   |       
+|   +---app
+|   |   \---tmp
+|   |       +---allTests
+|   |       +---analyzeDebugAndroidTestDependencies
+|   |       +---analyzeDebugDependencies
+|   |       +---analyzeDebugUnitTestDependencies
+|   |       +---analyzeProfileDependencies
+|   |       +---analyzeProfileUnitTestDependencies
+|   |       +---analyzeReleaseDependencies
+|   |       +---analyzeReleaseUnitTestDependencies
+|   |       +---androidDependencies
+|   |       +---asarToCompatSplitsForDebug
+|   |       +---asarToCompatSplitsForProfile
+|   |       +---asarToCompatSplitsForRelease
+|   |       +---assemble
+|   |       +---assembleAndroidTest
+|   |       +---assembleDebug
+|   |       +---assembleDebugAndroidTest
+|   |       +---assembleDebugUnitTest
+|   |       +---assembleProfile
+|   |       +---assembleProfileUnitTest
+|   |       +---assembleRelease
+|   |       +---assembleReleaseUnitTest
+|   |       +---assembleUnitTest
+|   |       +---build
+|   |       +---buildCMakeDebug
+|   |       +---buildCMakeDebug[arm64-v8a]
+|   |       +---buildCMakeDebug[armeabi-v7a]
+|   |       +---buildCMakeDebug[x86_64]
+|   |       +---buildCMakeProfile
+|   |       +---buildCMakeProfile[arm64-v8a]
+|   |       +---buildCMakeProfile[armeabi-v7a]
+|   |       +---buildCMakeProfile[x86_64]
+|   |       +---buildCMakeRelease
+|   |       +---buildCMakeRelease[arm64-v8a]
+|   |       +---buildCMakeRelease[armeabi-v7a]
+|   |       +---buildCMakeRelease[x86_64]
+|   |       +---buildDebugPreBundle
+|   |       +---buildDependents
+|   |       +---buildEnvironment
+|   |       +---buildKotlinToolingMetadata
+|   |       +---buildNeeded
+|   |       +---buildProfilePreBundle
+|   |       +---buildReleasePreBundle
+|   |       +---bundle
+|   |       +---bundleDebug
+|   |       +---bundleDebugClassesToCompileJar
+|   |       +---bundleDebugClassesToRuntimeJar
+|   |       +---bundleDebugResources
+|   |       +---bundleProfile
+|   |       +---bundleProfileClassesToCompileJar
+|   |       +---bundleProfileClassesToRuntimeJar
+|   |       +---bundleProfileResources
+|   |       +---bundleRelease
+|   |       +---bundleReleaseClassesToCompileJar
+|   |       +---bundleReleaseClassesToRuntimeJar
+|   |       +---bundleReleaseResources
+|   |       +---check
+|   |       +---checkDebugAarMetadata
+|   |       +---checkDebugAndroidTestAarMetadata
+|   |       +---checkDebugAndroidTestDuplicateClasses
+|   |       +---checkDebugDuplicateClasses
+|   |       +---checkDebugManifest
+|   |       +---checkJetifier
+|   |       +---checkKotlinGradlePluginConfigurationErrors
+|   |       +---checkProfileAarMetadata
+|   |       +---checkProfileDuplicateClasses
+|   |       +---checkProfileManifest
+|   |       +---checkReleaseAarMetadata
+|   |       +---checkReleaseDuplicateClasses
+|   |       +---checkReleaseManifest
+|   |       +---clean
+|   |       +---cleanMergeDebugAssets
+|   |       +---cleanMergeProfileAssets
+|   |       +---cleanMergeReleaseAssets
+|   |       +---collectReleaseDependencies
+|   |       +---compileDebugAndroidTestJavaWithJavac
+|   |       +---compileDebugAndroidTestKotlin
+|   |       +---compileDebugAndroidTestShaders
+|   |       +---compileDebugAndroidTestSources
+|   |       +---compileDebugArtProfile
+|   |       +---compileDebugJavaWithJavac
+|   |       +---compileDebugKotlin
+|   |       +---compileDebugShaders
+|   |       +---compileDebugSources
+|   |       +---compileDebugUnitTestJavaWithJavac
+|   |       +---compileDebugUnitTestKotlin
+|   |       +---compileDebugUnitTestSources
+|   |       +---compileFlutterBuildDebug
+|   |       +---compileFlutterBuildProfile
+|   |       +---compileFlutterBuildRelease
+|   |       +---compileLint
+|   |       +---compileLintChecks
+|   |       +---compileProfileArtProfile
+|   |       +---compileProfileJavaWithJavac
+|   |       +---compileProfileKotlin
+|   |       +---compileProfileShaders
+|   |       +---compileProfileSources
+|   |       +---compileProfileUnitTestJavaWithJavac
+|   |       +---compileProfileUnitTestKotlin
+|   |       +---compileProfileUnitTestSources
+|   |       +---compileReleaseArtProfile
+|   |       +---compileReleaseJavaWithJavac
+|   |       +---compileReleaseKotlin
+|   |       +---compileReleaseShaders
+|   |       +---compileReleaseSources
+|   |       +---compileReleaseUnitTestJavaWithJavac
+|   |       +---compileReleaseUnitTestKotlin
+|   |       +---compileReleaseUnitTestSources
+|   |       +---components
+|   |       +---compressDebugAndroidTestAssets
+|   |       +---compressDebugAssets
+|   |       +---compressProfileAssets
+|   |       +---compressReleaseAssets
+|   |       +---configureCMakeDebug
+|   |       +---configureCMakeDebug[arm64-v8a]
+|   |       +---configureCMakeDebug[armeabi-v7a]
+|   |       +---configureCMakeDebug[x86_64]
+|   |       +---configureCMakeProfile
+|   |       +---configureCMakeProfile[arm64-v8a]
+|   |       +---configureCMakeProfile[armeabi-v7a]
+|   |       +---configureCMakeProfile[x86_64]
+|   |       +---configureCMakeRelease
+|   |       +---configureCMakeRelease[arm64-v8a]
+|   |       +---configureCMakeRelease[armeabi-v7a]
+|   |       +---configureCMakeRelease[x86_64]
+|   |       +---configureReleaseDependencies
+|   |       +---connectedAndroidTest
+|   |       +---connectedCheck
+|   |       +---connectedDebugAndroidTest
+|   |       +---consumeConfigAttr
+|   |       +---convertLinkedResourcesToBinaryRelease
+|   |       +---convertShrunkResourcesToBinaryRelease
+|   |       +---copyFlutterAssetsDebug
+|   |       +---copyFlutterAssetsProfile
+|   |       +---copyFlutterAssetsRelease
+|   |       +---createDebugAndroidTestApkListingFileRedirect
+|   |       +---createDebugApkListingFileRedirect
+|   |       +---createDebugApksFromBundleListingFileRedirect
+|   |       +---createDebugBundleListingFileRedirect
+|   |       +---createDebugCompatibleScreenManifests
+|   |       +---createMockableJar
+|   |       +---createProfileApkListingFileRedirect
+|   |       +---createProfileApksFromBundleListingFileRedirect
+|   |       +---createProfileBundleListingFileRedirect
+|   |       +---createProfileCompatibleScreenManifests
+|   |       +---createReleaseApkListingFileRedirect
+|   |       +---createReleaseApksFromBundleListingFileRedirect
+|   |       +---createReleaseBundleListingFileRedirect
+|   |       +---createReleaseCompatibleScreenManifests
+|   |       +---DebugMinSdkCheck
+|   |       +---dependencies
+|   |       +---dependencyInsight
+|   |       +---dependentComponents
+|   |       +---desugarDebugAndroidTestFileDependencies
+|   |       +---desugarDebugFileDependencies
+|   |       +---desugarProfileFileDependencies
+|   |       +---deviceAndroidTest
+|   |       +---deviceCheck
+|   |       +---dexBuilderDebug
+|   |       +---dexBuilderDebugAndroidTest
+|   |       +---dexBuilderProfile
+|   |       +---expandReleaseArtProfileWildcards
+|   |       +---externalNativeBuildCleanDebug
+|   |       +---externalNativeBuildCleanProfile
+|   |       +---externalNativeBuildCleanRelease
+|   |       +---externalNativeBuildDebug
+|   |       +---externalNativeBuildProfile
+|   |       +---externalNativeBuildRelease
+|   |       +---extractApksForDebug
+|   |       +---extractApksForProfile
+|   |       +---extractApksForRelease
+|   |       +---extractApksFromBundleForDebug
+|   |       +---extractApksFromBundleForProfile
+|   |       +---extractApksFromBundleForRelease
+|   |       +---extractDebugNativeDebugMetadata
+|   |       +---extractDebugNativeSymbolTables
+|   |       +---extractDeepLinksDebug
+|   |       +---extractDeepLinksProfile
+|   |       +---extractDeepLinksRelease
+|   |       +---extractProfileNativeDebugMetadata
+|   |       +---extractProfileNativeSymbolTables
+|   |       +---extractProguardFiles
+|   |       +---extractReleaseNativeDebugMetadata
+|   |       +---extractReleaseNativeSymbolTables
+|   |       +---extractReleaseVersionControlInfo
+|   |       +---generateDebugAndroidTestAssets
+|   |       +---generateDebugAndroidTestLintModel
+|   |       +---generateDebugAndroidTestResources
+|   |       +---generateDebugAndroidTestResValues
+|   |       +---generateDebugAndroidTestSources
+|   |       +---generateDebugAssets
+|   |       +---generateDebugFeatureMetadata
+|   |       +---generateDebugFeatureTransitiveDeps
+|   |       +---generateDebugLintModel
+|   |       +---generateDebugLintReportModel
+|   |       +---generateDebugManifestClass
+|   |       +---generateDebugResources
+|   |       +---generateDebugResValues
+|   |       +---generateDebugSources
+|   |       +---generateDebugUnitTestAssets
+|   |       +---generateDebugUnitTestLintModel
+|   |       +---generateDebugUnitTestResources
+|   |       +---generateDebugUnitTestSources
+|   |       +---generateJsonModelDebug
+|   |       +---generateJsonModelProfile
+|   |       +---generateJsonModelRelease
+|   |       +---generateProfileAssets
+|   |       +---generateProfileFeatureMetadata
+|   |       +---generateProfileFeatureTransitiveDeps
+|   |       +---generateProfileLintModel
+|   |       +---generateProfileLintReportModel
+|   |       +---generateProfileManifestClass
+|   |       +---generateProfileResources
+|   |       +---generateProfileResValues
+|   |       +---generateProfileSources
+|   |       +---generateProfileUnitTestAssets
+|   |       +---generateProfileUnitTestLintModel
+|   |       +---generateProfileUnitTestResources
+|   |       +---generateProfileUnitTestSources
+|   |       +---generateReleaseAssets
+|   |       +---generateReleaseFeatureMetadata
+|   |       +---generateReleaseFeatureTransitiveDeps
+|   |       +---generateReleaseLintModel
+|   |       +---generateReleaseLintReportModel
+|   |       +---generateReleaseLintVitalReportModel
+|   |       +---generateReleaseManifestClass
+|   |       +---generateReleaseResources
+|   |       +---generateReleaseResValues
+|   |       +---generateReleaseSources
+|   |       +---generateReleaseUnitTestAssets
+|   |       +---generateReleaseUnitTestLintModel
+|   |       +---generateReleaseUnitTestResources
+|   |       +---generateReleaseUnitTestSources
+|   |       +---help
+|   |       +---installDebug
+|   |       +---installDebugAndroidTest
+|   |       +---installProfile
+|   |       +---installRelease
+|   |       +---javaPreCompileDebug
+|   |       +---javaPreCompileDebugAndroidTest
+|   |       +---javaPreCompileDebugUnitTest
+|   |       +---javaPreCompileProfile
+|   |       +---javaPreCompileProfileUnitTest
+|   |       +---javaPreCompileRelease
+|   |       +---javaPreCompileReleaseUnitTest
+|   |       +---javaToolchains
+|   |       +---javaVersion
+|   |       +---kgpVersion
+|   |       +---kotlinDslAccessorsReport
+|   |       +---lint
+|   |       +---lintAnalyzeDebug
+|   |       +---lintAnalyzeDebugAndroidTest
+|   |       +---lintAnalyzeDebugUnitTest
+|   |       +---lintAnalyzeProfile
+|   |       +---lintAnalyzeProfileUnitTest
+|   |       +---lintAnalyzeRelease
+|   |       +---lintAnalyzeReleaseUnitTest
+|   |       +---lintDebug
+|   |       +---lintFix
+|   |       +---lintFixDebug
+|   |       +---lintFixProfile
+|   |       +---lintFixRelease
+|   |       +---lintProfile
+|   |       +---lintRelease
+|   |       +---lintReportDebug
+|   |       +---lintReportProfile
+|   |       +---lintReportRelease
+|   |       +---lintVitalAnalyzeRelease
+|   |       +---lintVitalRelease
+|   |       +---lintVitalReportRelease
+|   |       +---makeApkFromBundleForDebug
+|   |       +---makeApkFromBundleForProfile
+|   |       +---makeApkFromBundleForRelease
+|   |       +---mapDebugAndroidTestSourceSetPaths
+|   |       +---mapDebugSourceSetPaths
+|   |       +---mapProfileSourceSetPaths
+|   |       +---mapReleaseSourceSetPaths
+|   |       +---mergeDebugAndroidTestAssets
+|   |       +---mergeDebugAndroidTestGeneratedProguardFiles
+|   |       +---mergeDebugAndroidTestJavaResource
+|   |       +---mergeDebugAndroidTestJniLibFolders
+|   |       +---mergeDebugAndroidTestNativeLibs
+|   |       +---mergeDebugAndroidTestResources
+|   |       +---mergeDebugAndroidTestShaders
+|   |       +---mergeDebugArtProfile
+|   |       +---mergeDebugAssets
+|   |       +---mergeDebugGeneratedProguardFiles
+|   |       +---mergeDebugJavaResource
+|   |       +---mergeDebugJniLibFolders
+|   |       +---mergeDebugNativeDebugMetadata
+|   |       +---mergeDebugNativeLibs
+|   |       +---mergeDebugResources
+|   |       +---mergeDebugShaders
+|   |       +---mergeDebugStartupProfile
+|   |       +---mergeExtDexDebug
+|   |       +---mergeExtDexDebugAndroidTest
+|   |       +---mergeExtDexProfile
+|   |       +---mergeLibDexDebug
+|   |       +---mergeLibDexDebugAndroidTest
+|   |       +---mergeLibDexProfile
+|   |       +---mergeProfileArtProfile
+|   |       +---mergeProfileAssets
+|   |       +---mergeProfileGeneratedProguardFiles
+|   |       +---mergeProfileJavaResource
+|   |       +---mergeProfileJniLibFolders
+|   |       +---mergeProfileNativeDebugMetadata
+|   |       +---mergeProfileNativeLibs
+|   |       +---mergeProfileResources
+|   |       +---mergeProfileShaders
+|   |       +---mergeProfileStartupProfile
+|   |       +---mergeProjectDexDebug
+|   |       +---mergeProjectDexDebugAndroidTest
+|   |       +---mergeProjectDexProfile
+|   |       +---mergeReleaseArtProfile
+|   |       +---mergeReleaseAssets
+|   |       +---mergeReleaseGeneratedProguardFiles
+|   |       +---mergeReleaseJavaResource
+|   |       +---mergeReleaseJniLibFolders
+|   |       +---mergeReleaseNativeDebugMetadata
+|   |       +---mergeReleaseNativeLibs
+|   |       +---mergeReleaseResources
+|   |       +---mergeReleaseShaders
+|   |       +---mergeReleaseStartupProfile
+|   |       +---minifyReleaseWithR8
+|   |       +---model
+|   |       +---optimizeReleaseResources
+|   |       +---outgoingVariants
+|   |       +---outputDebugAppLinkSettings
+|   |       +---outputProfileAppLinkSettings
+|   |       +---outputReleaseAppLinkSettings
+|   |       +---packageDebug
+|   |       +---packageDebugAndroidTest
+|   |       +---packageDebugBundle
+|   |       +---packageDebugResources
+|   |       +---packageDebugUniversalApk
+|   |       +---packageProfile
+|   |       +---packageProfileBundle
+|   |       +---packageProfileResources
+|   |       +---packageProfileUniversalApk
+|   |       +---packageRelease
+|   |       +---packageReleaseBundle
+|   |       +---packageReleaseResources
+|   |       +---packageReleaseUniversalApk
+|   |       +---packJniLibsflutterBuildDebug
+|   |       |       MANIFEST.MF
+|   |       |       
+|   |       +---packJniLibsflutterBuildProfile
+|   |       |       MANIFEST.MF
+|   |       |       
+|   |       +---packJniLibsflutterBuildRelease
+|   |       |       MANIFEST.MF
+|   |       |       
+|   |       +---parseDebugIntegrityConfig
+|   |       +---parseDebugLocalResources
+|   |       +---parseProfileIntegrityConfig
+|   |       +---parseProfileLocalResources
+|   |       +---parseReleaseIntegrityConfig
+|   |       +---parseReleaseLocalResources
+|   |       +---preBuild
+|   |       +---preDebugAndroidTestBuild
+|   |       +---preDebugBuild
+|   |       +---preDebugUnitTestBuild
+|   |       +---prepareLintJarForPublish
+|   |       +---preProfileBuild
+|   |       +---preProfileUnitTestBuild
+|   |       +---preReleaseBuild
+|   |       +---preReleaseUnitTestBuild
+|   |       +---printBuildVariants
+|   |       +---processApplicationManifestDebugForBundle
+|   |       +---processApplicationManifestProfileForBundle
+|   |       +---processApplicationManifestReleaseForBundle
+|   |       +---processDebugAndroidTestJavaRes
+|   |       +---processDebugAndroidTestManifest
+|   |       +---processDebugAndroidTestResources
+|   |       +---processDebugJavaRes
+|   |       +---processDebugMainManifest
+|   |       +---processDebugManifest
+|   |       +---processDebugManifestForInstantApp
+|   |       +---processDebugManifestForPackage
+|   |       +---processDebugResources
+|   |       +---processDebugUnitTestJavaRes
+|   |       +---processManifestDebugForFeature
+|   |       +---processManifestProfileForFeature
+|   |       +---processManifestReleaseForFeature
+|   |       +---processProfileJavaRes
+|   |       +---processProfileMainManifest
+|   |       +---processProfileManifest
+|   |       +---processProfileManifestForInstantApp
+|   |       +---processProfileManifestForPackage
+|   |       +---processProfileResources
+|   |       +---processProfileUnitTestJavaRes
+|   |       +---processReleaseJavaRes
+|   |       +---processReleaseMainManifest
+|   |       +---processReleaseManifest
+|   |       +---processReleaseManifestForInstantApp
+|   |       +---processReleaseManifestForPackage
+|   |       +---processReleaseResources
+|   |       +---processReleaseUnitTestJavaRes
+|   |       +---produceDebugBundleIdeListingFile
+|   |       +---produceProfileBundleIdeListingFile
+|   |       +---produceReleaseBundleIdeListingFile
+|   |       +---ProfileMinSdkCheck
+|   |       +---projects
+|   |       +---properties
+|   |       +---ReleaseMinSdkCheck
+|   |       +---resolvableConfigurations
+|   |       +---resolveConfigAttr
+|   |       +---sdkReleaseDependencyData
+|   |       +---signDebugBundle
+|   |       +---signingConfigWriterDebug
+|   |       +---signingConfigWriterDebugAndroidTest
+|   |       +---signingConfigWriterProfile
+|   |       +---signingConfigWriterRelease
+|   |       +---signingReport
+|   |       +---signProfileBundle
+|   |       +---signReleaseBundle
+|   |       +---sourceSets
+|   |       +---stripDebugAndroidTestDebugSymbols
+|   |       +---stripDebugDebugSymbols
+|   |       +---stripProfileDebugSymbols
+|   |       +---stripReleaseDebugSymbols
+|   |       +---tasks
+|   |       +---test
+|   |       +---testDebugUnitTest
+|   |       +---testProfileUnitTest
+|   |       +---testReleaseUnitTest
+|   |       +---uninstallAll
+|   |       +---uninstallDebug
+|   |       +---uninstallDebugAndroidTest
+|   |       +---uninstallProfile
+|   |       +---uninstallRelease
+|   |       +---updateLintBaseline
+|   |       +---updateLintBaselineDebug
+|   |       +---updateLintBaselineProfile
+|   |       +---updateLintBaselineRelease
+|   |       +---validateSigningDebug
+|   |       +---validateSigningDebugAndroidTest
+|   |       +---validateSigningProfile
+|   |       +---validateSigningRelease
+|   |       +---writeDebugAndroidTestSigningConfigVersions
+|   |       +---writeDebugApplicationId
+|   |       +---writeDebugAppMetadata
+|   |       +---writeDebugModuleMetadata
+|   |       +---writeDebugSigningConfigVersions
+|   |       +---writeProfileApplicationId
+|   |       +---writeProfileAppMetadata
+|   |       +---writeProfileModuleMetadata
+|   |       +---writeProfileSigningConfigVersions
+|   |       +---writeReleaseApplicationId
+|   |       +---writeReleaseAppMetadata
+|   |       +---writeReleaseModuleMetadata
+|   |       +---writeReleaseSigningConfigVersions
+|   |       +---zipApksForDebug
+|   |       +---zipApksForProfile
+|   |       \---zipApksForRelease
+|   +---b4a1253d969d29a0e15d6dd586fe3b63
+|   |       gen_dart_plugin_registrant.stamp
+|   |       gen_localizations.stamp
+|   |       _composite.stamp
+|   |       
+|   +---bb29bb459667730cb9b108feff5b61f9
+|   |       gen_dart_plugin_registrant.stamp
+|   |       gen_localizations.stamp
+|   |       _composite.stamp
+|   |       
+|   +---c19377329dc970e074e22163de76b39a
+|   |       gen_dart_plugin_registrant.stamp
+|   |       gen_localizations.stamp
+|   |       _composite.stamp
+|   |       
+|   +---cf92dd0462fddc68518367243bbff0ac
+|   |       gen_dart_plugin_registrant.stamp
+|   |       gen_localizations.stamp
+|   |       _composite.stamp
+|   |       
+|   +---dc0f2dd8f43b81b22bdfdf98b743f39c
+|   |       gen_dart_plugin_registrant.stamp
+|   |       gen_localizations.stamp
+|   |       _composite.stamp
+|   |       
+|   +---ec27135fb53900d381db8db31a40953e
+|   |       gen_dart_plugin_registrant.stamp
+|   |       gen_localizations.stamp
+|   |       _composite.stamp
+|   |       
+|   +---ec5b1061c2a6f1de955b65ff6fae4c9c
+|   |       gen_dart_plugin_registrant.stamp
+|   |       gen_localizations.stamp
+|   |       _composite.stamp
+|   |       
+|   +---flutter_assets
+|   |   |   AssetManifest.bin
+|   |   |   AssetManifest.bin.json
+|   |   |   AssetManifest.json
+|   |   |   FontManifest.json
+|   |   |   NOTICES
+|   |   |   
+|   |   +---assets
+|   |   |   \---images
+|   |   |           ACCESSLAB.png
+|   |   |           Balanza.jpg
+|   |   |           lab.png
+|   |   |           login.jpg
+|   |   |           logito.png
+|   |   |           microscopio.jpg
+|   |   |           multi.jpg
+|   |   |           osciloscopio.jpg
+|   |   |           reserva.png
+|   |   |           
+|   |   +---fonts
+|   |   |       MaterialIcons-Regular.otf
+|   |   |       
+|   |   +---packages
+|   |   |   \---cupertino_icons
+|   |   |       \---assets
+|   |   |               CupertinoIcons.ttf
+|   |   |               
+|   |   \---shaders
+|   |           ink_sparkle.frag
+|   |           
+|   +---reports
+|   |   \---problems
+|   |           problems-report.html
+|   |           
+|   \---tmp
+|       +---buildEnvironment
+|       +---clean
+|       +---components
+|       +---dependencies
+|       +---dependencyInsight
+|       +---dependentComponents
+|       +---generateLockfiles
+|       +---help
+|       +---init
+|       +---javaToolchains
+|       +---kotlinDslAccessorsReport
+|       +---model
+|       +---outgoingVariants
+|       +---prepareKotlinBuildScriptModel
+|       +---projects
+|       +---properties
+|       +---resolvableConfigurations
+|       +---tasks
+|       +---updateDaemonJvm
+|       \---wrapper
++---ios
+|   |   .gitignore
+|   |   
+|   +---Flutter
+|   |   |   AppFrameworkInfo.plist
+|   |   |   Debug.xcconfig
+|   |   |   flutter_export_environment.sh
+|   |   |   Generated.xcconfig
+|   |   |   Release.xcconfig
+|   |   |   
+|   |   \---ephemeral
+|   |           flutter_lldbinit
+|   |           flutter_lldb_helper.py
+|   |           
+|   +---Runner
+|   |   |   AppDelegate.swift
+|   |   |   GeneratedPluginRegistrant.h
+|   |   |   GeneratedPluginRegistrant.m
+|   |   |   Info.plist
+|   |   |   Runner-Bridging-Header.h
+|   |   |   
+|   |   +---Assets.xcassets
+|   |   |   +---AppIcon.appiconset
+|   |   |   |       Contents.json
+|   |   |   |       Icon-App-1024x1024@1x.png
+|   |   |   |       Icon-App-20x20@1x.png
+|   |   |   |       Icon-App-20x20@2x.png
+|   |   |   |       Icon-App-20x20@3x.png
+|   |   |   |       Icon-App-29x29@1x.png
+|   |   |   |       Icon-App-29x29@2x.png
+|   |   |   |       Icon-App-29x29@3x.png
+|   |   |   |       Icon-App-40x40@1x.png
+|   |   |   |       Icon-App-40x40@2x.png
+|   |   |   |       Icon-App-40x40@3x.png
+|   |   |   |       Icon-App-60x60@2x.png
+|   |   |   |       Icon-App-60x60@3x.png
+|   |   |   |       Icon-App-76x76@1x.png
+|   |   |   |       Icon-App-76x76@2x.png
+|   |   |   |       Icon-App-83.5x83.5@2x.png
+|   |   |   |       
+|   |   |   \---LaunchImage.imageset
+|   |   |           Contents.json
+|   |   |           LaunchImage.png
+|   |   |           LaunchImage@2x.png
+|   |   |           LaunchImage@3x.png
+|   |   |           README.md
+|   |   |           
+|   |   \---Base.lproj
+|   |           LaunchScreen.storyboard
+|   |           Main.storyboard
+|   |           
+|   +---Runner.xcodeproj
+|   |   |   project.pbxproj
+|   |   |   
+|   |   +---project.xcworkspace
+|   |   |   |   contents.xcworkspacedata
+|   |   |   |   
+|   |   |   \---xcshareddata
+|   |   |           IDEWorkspaceChecks.plist
+|   |   |           WorkspaceSettings.xcsettings
+|   |   |           
+|   |   \---xcshareddata
+|   |       \---xcschemes
+|   |               Runner.xcscheme
+|   |               
+|   +---Runner.xcworkspace
+|   |   |   contents.xcworkspacedata
+|   |   |   
+|   |   \---xcshareddata
+|   |           IDEWorkspaceChecks.plist
+|   |           WorkspaceSettings.xcsettings
+|   |           
+|   \---RunnerTests
+|           RunnerTests.swift
+|           
++---lib
+|   |   main.dart
+|   |   test_connection.dart
+|   |   
+|   +---config
+|   |       api_config.dart
+|   |       
+|   +---models
+|   |       usuarios.dart
+|   |       
+|   +---pages
+|   |       configuracion_pages.dart
+|   |       home_page.dart
+|   |       laboratorios_page.dart
+|   |       login_page.dart
+|   |       objetos_page.dart
+|   |       register_page.dart
+|   |       reportes_pages.dart
+|   |       reservas_page.dart
+|   |       usuarios_page.dart
+|   |       
+|   +---Providers
+|   |       auth_provider.dart
+|   |       
+|   \---Service
+|           Storage_service.dart
+|           usuarios_service.dart
+|           
++---linux
+|   |   .gitignore
+|   |   CMakeLists.txt
+|   |   
+|   +---flutter
+|   |   |   CMakeLists.txt
+|   |   |   generated_plugins.cmake
+|   |   |   generated_plugin_registrant.cc
+|   |   |   generated_plugin_registrant.h
+|   |   |   
+|   |   \---ephemeral
+|   |       \---.plugin_symlinks
+|   \---runner
+|           CMakeLists.txt
+|           main.cc
+|           my_application.cc
+|           my_application.h
+|           
++---macos
+|   |   .gitignore
+|   |   
+|   +---Flutter
+|   |   |   Flutter-Debug.xcconfig
+|   |   |   Flutter-Release.xcconfig
+|   |   |   GeneratedPluginRegistrant.swift
+|   |   |   
+|   |   \---ephemeral
+|   |           Flutter-Generated.xcconfig
+|   |           flutter_export_environment.sh
+|   |           
+|   +---Runner
+|   |   |   AppDelegate.swift
+|   |   |   DebugProfile.entitlements
+|   |   |   Info.plist
+|   |   |   MainFlutterWindow.swift
+|   |   |   Release.entitlements
+|   |   |   
+|   |   +---Assets.xcassets
+|   |   |   \---AppIcon.appiconset
+|   |   |           app_icon_1024.png
+|   |   |           app_icon_128.png
+|   |   |           app_icon_16.png
+|   |   |           app_icon_256.png
+|   |   |           app_icon_32.png
+|   |   |           app_icon_512.png
+|   |   |           app_icon_64.png
+|   |   |           Contents.json
+|   |   |           
+|   |   +---Base.lproj
+|   |   |       MainMenu.xib
+|   |   |       
+|   |   \---Configs
+|   |           AppInfo.xcconfig
+|   |           Debug.xcconfig
+|   |           Release.xcconfig
+|   |           Warnings.xcconfig
+|   |           
+|   +---Runner.xcodeproj
+|   |   |   project.pbxproj
+|   |   |   
+|   |   +---project.xcworkspace
+|   |   |   \---xcshareddata
+|   |   |           IDEWorkspaceChecks.plist
+|   |   |           
+|   |   \---xcshareddata
+|   |       \---xcschemes
+|   |               Runner.xcscheme
+|   |               
+|   +---Runner.xcworkspace
+|   |   |   contents.xcworkspacedata
+|   |   |   
+|   |   \---xcshareddata
+|   |           IDEWorkspaceChecks.plist
+|   |           
+|   \---RunnerTests
+|           RunnerTests.swift
+|           
++---test
+|       widget_test.dart
+|       
++---web
+|   |   favicon.png
+|   |   index.html
+|   |   manifest.json
+|   |   
+|   \---icons
+|           Icon-192.png
+|           Icon-512.png
+|           Icon-maskable-192.png
+|           Icon-maskable-512.png
+|           
+\---windows
+    |   .gitignore
+    |   CMakeLists.txt
+    |   
+    +---flutter
+    |   |   CMakeLists.txt
+    |   |   generated_plugins.cmake
+    |   |   generated_plugin_registrant.cc
+    |   |   generated_plugin_registrant.h
+    |   |   
+    |   \---ephemeral
+    |       |   generated_config.cmake
+    |       |   
+    |       \---.plugin_symlinks
+    \---runner
+        |   CMakeLists.txt
+        |   flutter_window.cpp
+        |   flutter_window.h
+        |   main.cpp
+        |   resource.h
+        |   runner.exe.manifest
+        |   Runner.rc
+        |   utils.cpp
+        |   utils.h
+        |   win32_window.cpp
+        |   win32_window.h
+        |   
+        \---resources
+                app_icon.ico
+                
