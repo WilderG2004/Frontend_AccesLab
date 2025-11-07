@@ -2,9 +2,15 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart'; // Reemplazar con flutter_secure_storage en producción
 
+// Importa tu archivo de configuración donde se encuentra ApiConfig
+// import 'ruta/a/tu/api_config.dart'; // Asegúrate de tener esta línea si es un archivo diferente
+
+// Usamos la clase ApiConfig directamente
+import '/config/api_config.dart'; 
+
 class AuthService {
-  // Configuración de la API
-  static const String _baseUrl = 'TU_BASE_URL_AQUI/api/auth'; // Ejemplo: 'https://miapi.com/api/auth'
+  // Configuración de la API: Ya no es necesaria la URL base, 
+  // ¡usamos ApiConfig directamente!
   
   // Claves de almacenamiento local
   static const String _accessTokenKey = 'accessToken';
@@ -40,14 +46,19 @@ class AuthService {
 
   // --- Lógica de Autenticación HTTP ---
 
-  /// Intenta iniciar sesión y guarda los tokens.
+  /**
+   * Intenta iniciar sesión y guarda los tokens.
+   * Utiliza ApiConfig.tokenUrl
+   */
   Future<bool> login(String username, String password) async {
-    final url = Uri.parse('$_baseUrl/token/'); // O el endpoint que uses para obtener tokens
+    // 💡 CORRECCIÓN: Usamos la URL completa ApiConfig.tokenUrl
+    final url = Uri.parse(ApiConfig.tokenUrl); 
     
     try {
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        // 💡 CORRECCIÓN: Usamos los headers de ApiConfig
+        headers: ApiConfig.headers, 
         body: json.encode({
           'username': username,
           'password': password,
@@ -73,8 +84,7 @@ class AuthService {
     }
   }
 
-  /// Intenta refrescar el token de acceso usando el token de refresco.
-  /// Retorna true si el refresco fue exitoso, false si falló.
+
   Future<bool> refreshToken() async {
     final refreshToken = await _getRefreshToken();
     if (refreshToken == null) {
@@ -82,12 +92,14 @@ class AuthService {
       return false;
     }
 
-    final url = Uri.parse('$_baseUrl/token/refresh/'); // Tu endpoint de refresco
+    // 💡 CORRECCIÓN: Usamos la URL completa ApiConfig.refreshTokenUrl
+    final url = Uri.parse(ApiConfig.refreshTokenUrl); 
     
     try {
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        // 💡 CORRECCIÓN: Usamos los headers de ApiConfig
+        headers: ApiConfig.headers, 
         body: json.encode({'refresh': refreshToken}),
       );
 

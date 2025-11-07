@@ -163,9 +163,10 @@ class HomePage extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () async {
-              // Ahora, el ProfileProvider hace todo el trabajo (AuthService.logout + limpiar estado)
-              await profileProvider.logout(); 
-              // ¡Ya no necesitas la línea de authService.logout() aquí!
+              // Llamar directamente a AuthService para cerrar sesión y luego forzar recarga del perfil
+              await authService.logout();
+              // Actualizar el provider para reflejar que no hay usuario (intenta recargar o limpiar)
+              await profileProvider.cargarPerfil();
             },
           ),
         ],

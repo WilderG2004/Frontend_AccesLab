@@ -6,7 +6,7 @@ class ApiConfig {
   // Para dispositivo físico: http://TU_IP_LOCAL:8000
   // Para producción: https://tu-dominio.com
   
-  static const String baseUrl = 'http://localhost:8000';
+  static const String baseUrl = 'http://127.0.0.1:8000';
   
   // Endpoints base
   static const String apiPath = '/api';
