@@ -1,25 +1,11 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
-
-void main() {
-  runApp(const AccesLabApp());
-}
-
-class AccesLabApp extends StatelessWidget {
-  const AccesLabApp({Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Laboratorios - AccesLab',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        primaryColor: const Color(0xFF2C3E50),
-        fontFamily: 'Roboto',
-      ),
-      home: const LaboratoriosPage(),
-    );
-  }
-}
+import 'package:provider/provider.dart';
+import 'package:http/http.dart' as http;
+import 'package:login/Providers/auth_provider.dart';
+import 'package:login/config/api_config.dart';
+import 'package:login/models/maestro_model.dart';
+import 'package:login/service/maestro_service.dart';
 
 class LaboratoriosPage extends StatefulWidget {
   const LaboratoriosPage({Key? key}) : super(key: key);
@@ -29,832 +15,1093 @@ class LaboratoriosPage extends StatefulWidget {
 }
 
 class _LaboratoriosPageState extends State<LaboratoriosPage> {
-  String _searchQuery = "";
-  String _filterFacultad = "Todas";
-  String _filterTipo = "Todos";
-  String _filterDisponibilidad = "Todos";
-  int _filterCapacidad = 0;
-  String _ordenamiento = "nombre";
+  List<Laboratorio> _laboratorios = [];
+  bool _isLoading = false;
+  String? _errorMessage;
 
-  // Datos simulados (vendrían de tu API Django)
-  final List<Map<String, dynamic>> _laboratorios = [
-    {
-      'id': 1,
-      'nombre': 'Laboratorio de Química 301',
-      'codigo': 'LAB-QUI-301',
-      'facultad': 'Ciencias',
-      'tipo': 'Química',
-      'capacidad': 30,
-      'ubicacion': 'Edificio C, Piso 3',
-      'estado': 'Disponible',
-      'descripcion': 'Laboratorio equipado para prácticas de química general y orgánica',
-      'equipamiento': ['Campanas extractoras', 'Buretas', 'Pipetas', 'Balanzas analíticas', 'Microscopios'],
-      'responsable': 'Dr. Carlos Méndez',
-      'email': 'carlos.mendez@ucc.edu.co',
-      'telefono': '320-555-0123',
-      'horarios_disponibles': ['08:00-10:00', '10:00-12:00', '14:00-16:00'],
-      'horarios_ocupados': ['16:00-18:00'],
-      'normas': [
-        'Uso obligatorio de bata de laboratorio',
-        'No consumir alimentos o bebidas',
-        'Reportar cualquier incidente inmediatamente',
-      ],
-      'imagenes': [
-        'https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?w=800',
-      ],
-    },
-    {
-      'id': 2,
-      'nombre': 'Laboratorio de Física 205',
-      'codigo': 'LAB-FIS-205',
-      'facultad': 'Ingeniería',
-      'tipo': 'Física',
-      'capacidad': 25,
-      'ubicacion': 'Edificio F, Piso 2',
-      'estado': 'Disponible',
-      'descripcion': 'Espacio para experimentos de mecánica, óptica y electricidad',
-      'equipamiento': ['Péndulos', 'Cronómetros', 'Dinamómetros', 'Prismas', 'Multímetros'],
-      'responsable': 'Ing. María Torres',
-      'email': 'maria.torres@ucc.edu.co',
-      'telefono': '320-555-0124',
-      'horarios_disponibles': ['08:00-10:00', '12:00-14:00', '16:00-18:00'],
-      'horarios_ocupados': ['10:00-12:00', '14:00-16:00'],
-      'normas': [
-        'Manipular equipos con cuidado',
-        'Reportar cualquier daño',
-        'Seguir protocolos de seguridad',
-      ],
-      'imagenes': [
-        'https://images.unsplash.com/photo-1564325724739-bae0bd08762c?w=800',
-      ],
-    },
-    {
-      'id': 3,
-      'nombre': 'Laboratorio de Biología 101',
-      'codigo': 'LAB-BIO-101',
-      'facultad': 'Ciencias',
-      'tipo': 'Biología',
-      'capacidad': 20,
-      'ubicacion': 'Edificio B, Piso 1',
-      'estado': 'Ocupado',
-      'descripcion': 'Laboratorio para estudios de microbiología y biología celular',
-      'equipamiento': ['Microscopios ópticos', 'Estufas de cultivo', 'Autoclaves', 'Centrífugas'],
-      'responsable': 'Dra. Ana Jiménez',
-      'email': 'ana.jimenez@ucc.edu.co',
-      'telefono': '320-555-0125',
-      'horarios_disponibles': ['14:00-16:00', '16:00-18:00'],
-      'horarios_ocupados': ['08:00-10:00', '10:00-12:00'],
-      'normas': [
-        'Esterilizar todo el material',
-        'Desechar residuos biológicos correctamente',
-        'Usar guantes y mascarilla',
-      ],
-      'imagenes': [
-        'https://images.unsplash.com/photo-1582719471137-c3967ffb1c42?w=800',
-      ],
-    },
-    {
-      'id': 4,
-      'nombre': 'Laboratorio de Informática 402',
-      'codigo': 'LAB-INF-402',
-      'facultad': 'Ingeniería',
-      'tipo': 'Informática',
-      'capacidad': 40,
-      'ubicacion': 'Edificio I, Piso 4',
-      'estado': 'Disponible',
-      'descripcion': 'Sala con equipos de última generación para desarrollo de software',
-      'equipamiento': ['40 Computadores Intel i7', 'Pantallas duales', 'Software especializado', 'Pizarras digitales'],
-      'responsable': 'Ing. Pedro Ramírez',
-      'email': 'pedro.ramirez@ucc.edu.co',
-      'telefono': '320-555-0126',
-      'horarios_disponibles': ['08:00-10:00', '10:00-12:00', '14:00-16:00', '16:00-18:00'],
-      'horarios_ocupados': [],
-      'normas': [
-        'No instalar software no autorizado',
-        'Guardar trabajos en carpetas designadas',
-        'Apagar equipos al finalizar',
-      ],
-      'imagenes': [
-        'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800',
-      ],
-    },
-    {
-      'id': 5,
-      'nombre': 'Laboratorio de Química 302',
-      'codigo': 'LAB-QUI-302',
-      'facultad': 'Ciencias',
-      'tipo': 'Química',
-      'capacidad': 28,
-      'ubicacion': 'Edificio C, Piso 3',
-      'estado': 'Mantenimiento',
-      'descripcion': 'Laboratorio especializado en química analítica',
-      'equipamiento': ['Espectrofotómetros', 'Cromatógrafos', 'pH-metros', 'Agitadores magnéticos'],
-      'responsable': 'Dr. Luis Vargas',
-      'email': 'luis.vargas@ucc.edu.co',
-      'telefono': '320-555-0127',
-      'horarios_disponibles': [],
-      'horarios_ocupados': [],
-      'normas': [
-        'Uso de equipo de protección personal',
-        'Verificar reactivos antes de usar',
-        'Registro de uso de equipos',
-      ],
-      'imagenes': [
-        'https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?w=800',
-      ],
-    },
-    {
-      'id': 6,
-      'nombre': 'Laboratorio de Física 206',
-      'codigo': 'LAB-FIS-206',
-      'facultad': 'Ingeniería',
-      'tipo': 'Física',
-      'capacidad': 22,
-      'ubicacion': 'Edificio F, Piso 2',
-      'estado': 'Disponible',
-      'descripcion': 'Laboratorio de física moderna y cuántica',
-      'equipamiento': ['Kits de óptica', 'Generadores de ondas', 'Osciloscopios', 'Fuentes de voltaje'],
-      'responsable': 'Dr. Roberto Sánchez',
-      'email': 'roberto.sanchez@ucc.edu.co',
-      'telefono': '320-555-0128',
-      'horarios_disponibles': ['08:00-10:00', '14:00-16:00'],
-      'horarios_ocupados': ['10:00-12:00'],
-      'normas': [
-        'Calibrar instrumentos antes de usar',
-        'No forzar conexiones',
-        'Reportar anomalías',
-      ],
-      'imagenes': [
-        'https://images.unsplash.com/photo-1564325724739-bae0bd08762c?w=800',
-      ],
-    },
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _loadLaboratorios();
+  }
+
+  Future<void> _loadLaboratorios() async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+
+    if (authProvider.accessToken == null) {
+      setState(() {
+        _errorMessage = 'No hay sesión activa';
+      });
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final url = Uri.parse('${ApiConfig.baseUrl}/api/maestros/laboratorios/');
+      final response = await http.get(
+        url,
+        headers: ApiConfig.getAuthHeaders(authProvider.accessToken!),
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        setState(() {
+          _laboratorios = data.map((e) => Laboratorio.fromJson(e)).toList();
+          _isLoading = false;
+        });
+      } else {
+        setState(() {
+          _errorMessage = 'Error al cargar laboratorios: ${response.statusCode}';
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _errorMessage = 'Error al conectar con el servidor: $e';
+        _isLoading = false;
+      });
+    }
+  }
+
+  // ============================================
+  // 🔥 CREAR NUEVO LABORATORIO CON HORARIOS
+  // ============================================
+  Future<void> _crearLaboratorio() async {
+    await showDialog(
+      context: context,
+      builder: (context) => CreateLaboratorioDialog(
+        onLaboratorioCreado: _loadLaboratorios,
+      ),
+    );
+  }
+
+  Future<void> _editarLaboratorio(Laboratorio lab) async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final TextEditingController nombreController =
+        TextEditingController(text: lab.nombreLaboratorio);
+    final TextEditingController capacidadController =
+        TextEditingController(text: lab.capacidad.toString());
+    final TextEditingController ubicacionController =
+        TextEditingController(text: lab.ubicacion ?? '');
+
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Editar Laboratorio'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nombreController,
+              decoration: const InputDecoration(labelText: 'Nombre del laboratorio'),
+            ),
+            TextField(
+              controller: capacidadController,
+              decoration: const InputDecoration(labelText: 'Capacidad (número)'),
+              keyboardType: TextInputType.number,
+            ),
+            TextField(
+              controller: ubicacionController,
+              decoration: const InputDecoration(labelText: 'Ubicación'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            child: const Text('Cancelar'),
+            onPressed: () => Navigator.pop(context),
+          ),
+          ElevatedButton(
+            child: const Text('Guardar cambios'),
+            onPressed: () async {
+              final url = Uri.parse(
+                  '${ApiConfig.baseUrl}/api/maestros/laboratorios/${lab.laboratorioId}/');
+              final data = {
+                'Nombre_Laboratorio': nombreController.text,
+                'Capacidad': int.tryParse(capacidadController.text) ?? 0,
+                'Ubicacion': ubicacionController.text,
+              };
+
+              final response = await http.patch(
+                url,
+                headers: ApiConfig.getAuthHeaders(authProvider.accessToken!),
+                body: jsonEncode(data),
+              );
+
+              Navigator.pop(context);
+
+              if (response.statusCode == 200) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                  content: Text('Laboratorio actualizado correctamente'),
+                  backgroundColor: Colors.blue,
+                ));
+                _loadLaboratorios();
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: Text('Error al actualizar: ${response.body}'),
+                  backgroundColor: Colors.red,
+                ));
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _eliminarLaboratorio(int id) async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirmar eliminación'),
+        content: const Text(
+            '¿Seguro que deseas eliminar este laboratorio? Esta acción no se puede deshacer.'),
+        actions: [
+          TextButton(
+            child: const Text('Cancelar'),
+            onPressed: () => Navigator.pop(context, false),
+          ),
+          ElevatedButton(
+            child: const Text('Eliminar'),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(context, true),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    final url = Uri.parse('${ApiConfig.baseUrl}/api/maestros/laboratorios/$id/');
+    final response = await http.delete(
+      url,
+      headers: ApiConfig.getAuthHeaders(authProvider.accessToken!),
+    );
+
+    if (response.statusCode == 204) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Laboratorio eliminado correctamente'),
+        backgroundColor: Colors.green,
+      ));
+      _loadLaboratorios();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Error al eliminar laboratorio: ${response.body}'),
+        backgroundColor: Colors.red,
+      ));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[100],
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ENCABEZADO
-            _buildHeader(),
-            const SizedBox(height: 24),
-            
-            // BUSCADOR Y ORDENAMIENTO
-            _buildSearchBar(),
-            const SizedBox(height: 16),
-            
-            // FILTROS
-            _buildFilters(),
-            const SizedBox(height: 24),
-            
-            // RESULTADOS
-            _buildResultsHeader(),
-            const SizedBox(height: 16),
-            
-            // GRID DE LABORATORIOS
-            Expanded(
-              child: _buildLaboratoriosGrid(),
-            ),
-          ],
-        ),
+      appBar: AppBar(
+        title: const Text('Gestión de Laboratorios'),
+        backgroundColor: const Color(0xFF4FC3C3),
       ),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: const Color(0xFF4FC3C3),
+        onPressed: _crearLaboratorio,
+        child: const Icon(Icons.add, color: Colors.white),
+      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _errorMessage != null
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
+                      const SizedBox(height: 16),
+                      Text(
+                        _errorMessage!,
+                        style: TextStyle(color: Colors.red[700]),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton.icon(
+                        onPressed: _loadLaboratorios,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Reintentar'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF4FC3C3),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : _laboratorios.isEmpty
+                  ? Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.science_outlined,
+                              size: 80, color: Colors.grey[300]),
+                          const SizedBox(height: 16),
+                          Text(
+                            'No hay laboratorios registrados',
+                            style: TextStyle(
+                              fontSize: 18,
+                              color: Colors.grey[600],
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Presiona el botón + para crear uno',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.grey[500],
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: _loadLaboratorios,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          int crossAxisCount = 2;
+                          if (constraints.maxWidth > 1200) {
+                            crossAxisCount = 3;
+                          } else if (constraints.maxWidth < 600) {
+                            crossAxisCount = 1;
+                          }
+
+                          return GridView.builder(
+                            padding: const EdgeInsets.all(16),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: crossAxisCount,
+                              crossAxisSpacing: 16,
+                              mainAxisSpacing: 16,
+                              childAspectRatio: 1.4,
+                            ),
+                            itemCount: _laboratorios.length,
+                            itemBuilder: (context, index) {
+                              final lab = _laboratorios[index];
+                              return InkWell(
+                                onTap: () {
+                                  // 🔥 Navegar a detalles
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => LabDetailsPage(
+                                        laboratorio: lab,
+                                        onUpdate: _loadLaboratorios,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                child: Card(
+                                  elevation: 3,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(20),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Container(
+                                              padding: const EdgeInsets.all(8),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFF4FC3C3)
+                                                    .withOpacity(0.1),
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                              ),
+                                              child: const Icon(
+                                                Icons.science,
+                                                color: Color(0xFF4FC3C3),
+                                                size: 24,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Text(
+                                                lab.nombreLaboratorio,
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 18,
+                                                  color: Color(0xFF2C3E50),
+                                                ),
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 16),
+                                        _buildInfoRow(
+                                          Icons.people,
+                                          'Capacidad',
+                                          '${lab.capacidad} personas',
+                                        ),
+                                        const SizedBox(height: 8),
+                                        _buildInfoRow(
+                                          Icons.location_on,
+                                          'Ubicación',
+                                          lab.ubicacion ?? 'No especificada',
+                                        ),
+                                        const Spacer(),
+                                        const Divider(height: 24),
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.end,
+                                          children: [
+                                            OutlinedButton.icon(
+                                              onPressed: () =>
+                                                  _editarLaboratorio(lab),
+                                              icon: const Icon(Icons.edit,
+                                                  size: 18),
+                                              label: const Text('Editar'),
+                                              style: OutlinedButton.styleFrom(
+                                                foregroundColor: Colors.blue,
+                                                side: const BorderSide(
+                                                    color: Colors.blue),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            OutlinedButton.icon(
+                                              onPressed: () =>
+                                                  _eliminarLaboratorio(
+                                                      lab.laboratorioId ?? 0),
+                                              icon: const Icon(Icons.delete,
+                                                  size: 18),
+                                              label: const Text('Eliminar'),
+                                              style: OutlinedButton.styleFrom(
+                                                foregroundColor: Colors.red,
+                                                side: const BorderSide(
+                                                    color: Colors.red),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ),
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildInfoRow(IconData icon, String label, String value) {
     return Row(
       children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: const Color(0xFF4FC3C3).withOpacity(0.1),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Icon(
-            Icons.domain,
-            color: Color(0xFF4FC3C3),
-            size: 32,
-          ),
-        ),
-        const SizedBox(width: 16),
-        const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Laboratorios Disponibles',
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF2C3E50),
-              ),
-            ),
-            Text(
-              'Explora y reserva los espacios de la universidad',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.black54,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSearchBar() {
-    return Row(
-      children: [
+        Icon(icon, size: 18, color: Colors.grey[600]),
+        const SizedBox(width: 8),
         Expanded(
-          child: TextField(
-            decoration: InputDecoration(
-              hintText: 'Buscar por nombre o código de laboratorio...',
-              prefixIcon: const Icon(Icons.search, color: Color(0xFF4FC3C3)),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
-              filled: true,
-              fillColor: Colors.white,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 16,
-              ),
+          child: RichText(
+            text: TextSpan(
+              style: const TextStyle(fontSize: 14, color: Colors.black87),
+              children: [
+                TextSpan(
+                  text: '$label: ',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                TextSpan(text: value),
+              ],
             ),
-            onChanged: (value) {
-              setState(() {
-                _searchQuery = value;
-              });
-            },
-          ),
-        ),
-        const SizedBox(width: 16),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: DropdownButton<String>(
-            value: _ordenamiento,
-            underline: const SizedBox(),
-            icon: const Icon(Icons.sort),
-            items: const [
-              DropdownMenuItem(value: 'nombre', child: Text('Ordenar por nombre')),
-              DropdownMenuItem(value: 'capacidad', child: Text('Ordenar por capacidad')),
-              DropdownMenuItem(value: 'disponibilidad', child: Text('Ordenar por disponibilidad')),
-            ],
-            onChanged: (value) {
-              setState(() {
-                _ordenamiento = value!;
-              });
-            },
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
       ],
     );
   }
+}
 
-  Widget _buildFilters() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
+// ============================================
+// 🔥 DIÁLOGO PARA CREAR LABORATORIO CON HORARIOS
+// ============================================
+class CreateLaboratorioDialog extends StatefulWidget {
+  final VoidCallback onLaboratorioCreado;
+
+  const CreateLaboratorioDialog({
+    Key? key,
+    required this.onLaboratorioCreado,
+  }) : super(key: key);
+
+  @override
+  State<CreateLaboratorioDialog> createState() =>
+      _CreateLaboratorioDialogState();
+}
+
+class _CreateLaboratorioDialogState extends State<CreateLaboratorioDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final MaestrosService _maestrosService = MaestrosService();
+
+  final _nombreController = TextEditingController();
+  final _capacidadController = TextEditingController();
+  final _ubicacionController = TextEditingController();
+
+  bool _isLoading = false;
+
+  // Lista de horarios a crear
+  final List<Map<String, dynamic>> _horarios = [];
+
+  @override
+  void dispose() {
+    _nombreController.dispose();
+    _capacidadController.dispose();
+    _ubicacionController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _crearLaboratorio() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+
+    setState(() => _isLoading = true);
+
+    try {
+      // 1. Crear laboratorio
+      final labData = {
+        'Nombre_Laboratorio': _nombreController.text.trim(),
+        'Capacidad': int.parse(_capacidadController.text.trim()),
+        'Ubicacion': _ubicacionController.text.trim(),
+      };
+
+      final url = Uri.parse('${ApiConfig.baseUrl}/api/maestros/laboratorios/');
+      final response = await http.post(
+        url,
+        headers: {
+          'Authorization': 'Bearer ${authProvider.accessToken}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode(labData),
+      );
+
+      if (response.statusCode == 201) {
+        final labCreado = Laboratorio.fromJson(jsonDecode(response.body));
+
+        // 2. Crear horarios si hay
+        if (_horarios.isNotEmpty) {
+          for (var horario in _horarios) {
+            await _maestrosService.createHorarioLaboratorio(
+              authProvider.accessToken!,
+              {
+                'Laboratorio_Id': labCreado.laboratorioId,
+                'Dia_Semana': horario['dia'],
+                'Hora_Inicio': horario['horaInicio'],
+                'Hora_Fin': horario['horaFin'],
+              },
+            );
+          }
+        }
+
+        if (mounted) {
+          Navigator.pop(context);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                  'Laboratorio creado con ${_horarios.length} horario(s)'),
+              backgroundColor: Colors.green,
+            ),
+          );
+          widget.onLaboratorioCreado();
+        }
+      } else {
+        throw Exception('Error al crear laboratorio: ${response.body}');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: Colors.red,
           ),
-        ],
+        );
+      }
+    }
+  }
+
+  void _agregarHorario() {
+    showDialog(
+      context: context,
+      builder: (context) => _AddHorarioDialog(
+        onHorarioAgregado: (horario) {
+          setState(() {
+            _horarios.add(horario);
+          });
+        },
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Container(
+        width: 600,
+        constraints: const BoxConstraints(maxHeight: 700),
+        padding: const EdgeInsets.all(24),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.filter_list, color: Color(0xFF4FC3C3)),
-              const SizedBox(width: 8),
               const Text(
-                'Filtros',
+                'Nuevo Laboratorio',
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: 22,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFF2C3E50),
                 ),
               ),
-              const Spacer(),
-              TextButton.icon(
-                onPressed: () {
-                  setState(() {
-                    _filterFacultad = "Todas";
-                    _filterTipo = "Todos";
-                    _filterDisponibilidad = "Todos";
-                    _filterCapacidad = 0;
-                  });
-                },
-                icon: const Icon(Icons.clear, size: 18),
-                label: const Text('Limpiar filtros'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 16,
-            runSpacing: 16,
-            children: [
-              // Filtro Facultad
-              _buildFilterDropdown(
-                label: 'Facultad',
-                value: _filterFacultad,
-                items: ['Todas', 'Ciencias', 'Ingeniería', 'Biología'],
-                onChanged: (value) => setState(() => _filterFacultad = value!),
-              ),
-              
-              // Filtro Tipo
-              _buildFilterDropdown(
-                label: 'Tipo',
-                value: _filterTipo,
-                items: ['Todos', 'Química', 'Física', 'Biología', 'Informática'],
-                onChanged: (value) => setState(() => _filterTipo = value!),
-              ),
-              
-              // Filtro Disponibilidad
-              _buildFilterDropdown(
-                label: 'Disponibilidad',
-                value: _filterDisponibilidad,
-                items: ['Todos', 'Hoy', 'Mañana', 'Esta semana'],
-                onChanged: (value) => setState(() => _filterDisponibilidad = value!),
-              ),
-              
-              // Filtro Capacidad
-              SizedBox(
-                width: 200,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Capacidad mínima: $_filterCapacidad',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xFF2C3E50),
+              const SizedBox(height: 24),
+
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Nombre
+                      TextFormField(
+                        controller: _nombreController,
+                        decoration: const InputDecoration(
+                          labelText: 'Nombre del laboratorio *',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) =>
+                            value!.isEmpty ? 'Campo requerido' : null,
                       ),
-                    ),
-                    Slider(
-                      value: _filterCapacidad.toDouble(),
-                      min: 0,
-                      max: 50,
-                      divisions: 10,
-                      activeColor: const Color(0xFF4FC3C3),
-                      onChanged: (value) {
-                        setState(() {
-                          _filterCapacidad = value.toInt();
-                        });
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+                      const SizedBox(height: 16),
 
-  Widget _buildFilterDropdown({
-    required String label,
-    required String value,
-    required List<String> items,
-    required Function(String?) onChanged,
-  }) {
-    return SizedBox(
-      width: 180,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: Color(0xFF2C3E50),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey[300]!),
-              borderRadius: BorderRadius.circular(8),
-              color: Colors.grey[50],
-            ),
-            child: DropdownButton<String>(
-              value: value,
-              isExpanded: true,
-              underline: const SizedBox(),
-              items: items.map((item) {
-                return DropdownMenuItem(value: item, child: Text(item));
-              }).toList(),
-              onChanged: onChanged,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildResultsHeader() {
-    final filteredLabs = _getFilteredLaboratorios();
-    return Row(
-      children: [
-        Text(
-          '${filteredLabs.length} laboratorio(s) encontrado(s)',
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF2C3E50),
-          ),
-        ),
-      ],
-    );
-  }
-
-  List<Map<String, dynamic>> _getFilteredLaboratorios() {
-    return _laboratorios.where((lab) {
-      final matchesSearch = _searchQuery.isEmpty ||
-          lab['nombre'].toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          lab['codigo'].toLowerCase().contains(_searchQuery.toLowerCase());
-      
-      final matchesFacultad = _filterFacultad == "Todas" || lab['facultad'] == _filterFacultad;
-      final matchesTipo = _filterTipo == "Todos" || lab['tipo'] == _filterTipo;
-      final matchesCapacidad = lab['capacidad'] >= _filterCapacidad;
-      
-      return matchesSearch && matchesFacultad && matchesTipo && matchesCapacidad;
-    }).toList();
-  }
-
-  Widget _buildLaboratoriosGrid() {
-    final filteredLabs = _getFilteredLaboratorios();
-    
-    if (filteredLabs.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.search_off, size: 64, color: Colors.grey[400]),
-            const SizedBox(height: 16),
-            Text(
-              'No se encontraron laboratorios',
-              style: TextStyle(fontSize: 16, color: Colors.grey[600]),
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () {
-                setState(() {
-                  _filterFacultad = "Todas";
-                  _filterTipo = "Todos";
-                  _filterDisponibilidad = "Todos";
-                  _filterCapacidad = 0;
-                  _searchQuery = "";
-                });
-              },
-              child: const Text('Limpiar búsqueda y filtros'),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final crossAxisCount = constraints.maxWidth > 1200 ? 3 : (constraints.maxWidth > 800 ? 2 : 1);
-        
-        return GridView.builder(
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: crossAxisCount,
-            childAspectRatio: 0.85,
-            crossAxisSpacing: 16,
-            mainAxisSpacing: 16,
-          ),
-          itemCount: filteredLabs.length,
-          itemBuilder: (context, index) {
-            return _buildLabCard(filteredLabs[index]);
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildLabCard(Map<String, dynamic> lab) {
-    Color estadoColor;
-    IconData estadoIcon;
-    
-    switch (lab['estado']) {
-      case 'Disponible':
-        estadoColor = Colors.green;
-        estadoIcon = Icons.check_circle;
-        break;
-      case 'Ocupado':
-        estadoColor = Colors.red;
-        estadoIcon = Icons.cancel;
-        break;
-      case 'Mantenimiento':
-        estadoColor = Colors.orange;
-        estadoIcon = Icons.build;
-        break;
-      default:
-        estadoColor = Colors.grey;
-        estadoIcon = Icons.help;
-    }
-
-    return InkWell(
-      onTap: () => _showLabDetails(context, lab),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Imagen del laboratorio
-            Container(
-              height: 140,
-              decoration: BoxDecoration(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                image: DecorationImage(
-                  image: NetworkImage(lab['imagenes'][0]),
-                  fit: BoxFit.cover,
-                ),
-              ),
-              child: Stack(
-                children: [
-                  // Overlay oscuro
-                  Container(
-                    decoration: BoxDecoration(
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.transparent,
-                          Colors.black.withOpacity(0.3),
-                        ],
+                      // Capacidad
+                      TextFormField(
+                        controller: _capacidadController,
+                        decoration: const InputDecoration(
+                          labelText: 'Capacidad *',
+                          border: OutlineInputBorder(),
+                        ),
+                        keyboardType: TextInputType.number,
+                        validator: (value) {
+                          if (value!.isEmpty) return 'Campo requerido';
+                          if (int.tryParse(value) == null)
+                            return 'Debe ser un número';
+                          return null;
+                        },
                       ),
-                    ),
-                  ),
-                  // Estado
-                  Positioned(
-                    top: 12,
-                    right: 12,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: estadoColor,
-                        borderRadius: BorderRadius.circular(20),
+                      const SizedBox(height: 16),
+
+                      // Ubicación
+                      TextFormField(
+                        controller: _ubicacionController,
+                        decoration: const InputDecoration(
+                          labelText: 'Ubicación',
+                          border: OutlineInputBorder(),
+                        ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                      const SizedBox(height: 24),
+
+                      // 🔥 SECCIÓN DE HORARIOS
+                      Row(
                         children: [
-                          Icon(estadoIcon, size: 14, color: Colors.white),
-                          const SizedBox(width: 4),
-                          Text(
-                            lab['estado'],
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
+                          const Text(
+                            'Horarios Disponibles',
+                            style: TextStyle(
+                              fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
+                          const Spacer(),
+                          TextButton.icon(
+                            onPressed: _agregarHorario,
+                            icon: const Icon(Icons.add),
+                            label: const Text('Agregar horario'),
+                          ),
                         ],
                       ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            
-            // Información
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Nombre
-                    Text(
-                      lab['nombre'],
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF2C3E50),
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      lab['codigo'],
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey[600],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    
-                    // Ubicación
-                    Row(
-                      children: [
-                        Icon(Icons.location_on, size: 16, color: Colors.grey[600]),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            lab['ubicacion'],
-                            style: TextStyle(fontSize: 13, color: Colors.grey[700]),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    
-                    // Capacidad y tipo
-                    Row(
-                      children: [
-                        Icon(Icons.people, size: 16, color: Colors.grey[600]),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${lab['capacidad']} personas',
-                          style: TextStyle(fontSize: 13, color: Colors.grey[700]),
-                        ),
-                        const SizedBox(width: 12),
+                      const SizedBox(height: 8),
+
+                      if (_horarios.isEmpty)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF4FC3C3).withOpacity(0.1),
+                            color: Colors.grey[100],
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: Text(
-                            lab['tipo'],
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF4FC3C3),
+                          child: const Center(
+                            child: Text(
+                              'Sin horarios configurados',
+                              style: TextStyle(color: Colors.grey),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const Spacer(),
-                    
-                    // Horarios disponibles
-                    if ((lab['horarios_disponibles'] as List).isNotEmpty) ...[
-                      const Divider(height: 16),
-                      Text(
-                        'Horarios disponibles hoy:',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.grey[700],
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: (lab['horarios_disponibles'] as List).take(2).map((horario) {
+                        )
+                      else
+                        ..._horarios.asMap().entries.map((entry) {
+                          final index = entry.key;
+                          final horario = entry.value;
                           return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Colors.green.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: Colors.green.withOpacity(0.3)),
+                              color: Colors.blue[50],
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.blue[200]!),
                             ),
-                            child: Text(
-                              horario,
-                              style: const TextStyle(
-                                fontSize: 10,
-                                color: Colors.green,
-                                fontWeight: FontWeight.w600,
-                              ),
+                            child: Row(
+                              children: [
+                                Icon(Icons.schedule, color: Colors.blue[700]),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    '${horario['dia']}: ${horario['horaInicio']} - ${horario['horaFin']}',
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w500),
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.delete,
+                                      color: Colors.red),
+                                  onPressed: () {
+                                    setState(() {
+                                      _horarios.removeAt(index);
+                                    });
+                                  },
+                                ),
+                              ],
                             ),
                           );
                         }).toList(),
-                      ),
                     ],
-                    
-                    const SizedBox(height: 12),
-                    
-                    // Botón ver detalles
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () => _showLabDetails(context, lab),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF4FC3C3),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          elevation: 0,
-                        ),
-                        child: const Text(
-                          'Ver detalles',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
-  void _showLabDetails(BuildContext context, Map<String, dynamic> lab) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => LabDetailsPage(lab: lab),
+              const SizedBox(height: 24),
+
+              // Botones
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: _isLoading ? null : () => Navigator.pop(context),
+                    child: const Text('Cancelar'),
+                  ),
+                  const SizedBox(width: 12),
+                  ElevatedButton(
+                    onPressed: _isLoading ? null : _crearLaboratorio,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF4FC3C3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 12,
+                      ),
+                    ),
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor:
+                                  AlwaysStoppedAnimation<Color>(Colors.white),
+                            ),
+                          )
+                        : const Text('Crear Laboratorio'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-// PÁGINA DE DETALLES DEL LABORATORIO
-class LabDetailsPage extends StatefulWidget {
-  final Map<String, dynamic> lab;
+// ============================================
+// DIÁLOGO PARA AGREGAR UN HORARIO
+// ============================================
+class _AddHorarioDialog extends StatefulWidget {
+  final Function(Map<String, dynamic>) onHorarioAgregado;
 
-  const LabDetailsPage({Key? key, required this.lab}) : super(key: key);
+  const _AddHorarioDialog({required this.onHorarioAgregado});
+
+  @override
+  State<_AddHorarioDialog> createState() => _AddHorarioDialogState();
+}
+
+class _AddHorarioDialogState extends State<_AddHorarioDialog> {
+  String _diaSeleccionado = 'Lunes';
+  TimeOfDay _horaInicio = const TimeOfDay(hour: 8, minute: 0);
+  TimeOfDay _horaFin = const TimeOfDay(hour: 10, minute: 0);
+
+  final List<String> _dias = [
+    'Lunes',
+    'Martes',
+    'Miércoles',
+    'Jueves',
+    'Viernes',
+    'Sábado',
+    'Domingo'
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Agregar Horario'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Día
+          DropdownButtonFormField<String>(
+            value: _diaSeleccionado,
+            decoration: const InputDecoration(
+              labelText: 'Día',
+              border: OutlineInputBorder(),
+            ),
+            items: _dias.map((dia) {
+              return DropdownMenuItem(value: dia, child: Text(dia));
+            }).toList(),
+            onChanged: (value) {
+              setState(() => _diaSeleccionado = value!);
+            },
+          ),
+          const SizedBox(height: 16),
+
+          // Hora inicio
+          ListTile(
+            leading: const Icon(Icons.access_time),
+            title: const Text('Hora Inicio'),
+            subtitle: Text(_horaInicio.format(context)),
+            onTap: () async {
+              final hora = await showTimePicker(
+                context: context,
+                initialTime: _horaInicio,
+              );
+              if (hora != null) {
+                setState(() => _horaInicio = hora);
+              }
+            },
+          ),
+
+          // Hora fin
+          ListTile(
+            leading: const Icon(Icons.access_time),
+            title: const Text('Hora Fin'),
+            subtitle: Text(_horaFin.format(context)),
+            onTap: () async {
+              final hora = await showTimePicker(
+                context: context,
+                initialTime: _horaFin,
+              );
+              if (hora != null) {
+                setState(() => _horaFin = hora);
+              }
+            },
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            widget.onHorarioAgregado({
+              'dia': _diaSeleccionado,
+              'horaInicio':
+                  '${_horaInicio.hour.toString().padLeft(2, '0')}:${_horaInicio.minute.toString().padLeft(2, '0')}:00',
+              'horaFin':
+                  '${_horaFin.hour.toString().padLeft(2, '0')}:${_horaFin.minute.toString().padLeft(2, '0')}:00',
+            });
+            Navigator.pop(context);
+          },
+          child: const Text('Agregar'),
+        ),
+      ],
+    );
+  }
+}
+
+// ============================================
+// 🔥 PÁGINA DE DETALLES CON HORARIOS
+// ============================================
+class LabDetailsPage extends StatefulWidget {
+  final Laboratorio laboratorio;
+  final VoidCallback onUpdate;
+
+  const LabDetailsPage({
+    Key? key,
+    required this.laboratorio,
+    required this.onUpdate,
+  }) : super(key: key);
 
   @override
   State<LabDetailsPage> createState() => _LabDetailsPageState();
 }
 
 class _LabDetailsPageState extends State<LabDetailsPage> {
-  int _currentImageIndex = 0;
+  final MaestrosService _maestrosService = MaestrosService();
+  List<HorarioLaboratorio> _horarios = [];
+  bool _loadingHorarios = false;
+  String? _errorHorarios;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHorarios();
+  }
+
+  Future<void> _loadHorarios() async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+
+    if (widget.laboratorio.laboratorioId == null) return;
+
+    setState(() {
+      _loadingHorarios = true;
+      _errorHorarios = null;
+    });
+
+    try {
+      final horarios = await _maestrosService.getHorariosLaboratorio(
+        authProvider.accessToken!,
+        laboratorioId: widget.laboratorio.laboratorioId!,
+      );
+
+      if (mounted) {
+        setState(() {
+          _horarios = horarios;
+          _loadingHorarios = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorHorarios = 'Error al cargar horarios';
+          _loadingHorarios = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
-        backgroundColor: const Color(0xFF2C3E50),
+        backgroundColor: const Color(0xFF4FC3C3),
         foregroundColor: Colors.white,
-        title: Text(widget.lab['nombre']),
-        elevation: 0,
+        title: Text(widget.laboratorio.nombreLaboratorio),
       ),
       body: SingleChildScrollView(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Galería de imágenes
-            _buildImageGallery(),
-            
+            // Header con gradiente
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(32),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFF4FC3C3), Color(0xFF2C3E50)],
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child:
+                        const Icon(Icons.science, size: 40, color: Colors.white),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.laboratorio.nombreLaboratorio,
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                        if (widget.laboratorio.laboratorioId != null)
+                          Text(
+                            widget.laboratorio.laboratorioId!.toString(),
+                            style:
+                                TextStyle(color: Colors.white.withOpacity(0.8)),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
             // Contenido
             Padding(
               padding: const EdgeInsets.all(24),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Información principal
-                  _buildMainInfo(),
-                  const SizedBox(height: 24),
-                  
-                  // Horarios
-                  _buildHorariosSection(),
-                  const SizedBox(height: 24),
+                  // Info básica
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(Icons.info_outline, color: Color(0xFF4FC3C3)),
+                              SizedBox(width: 8),
+                              Text(
+                                'Información General',
+                                style: TextStyle(
+                                    fontSize: 18, fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              const Icon(Icons.people, color: Colors.grey),
+                              const SizedBox(width: 8),
+                              Text(
+                                  'Capacidad: ${widget.laboratorio.capacidad} personas'),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              const Icon(Icons.location_on, color: Colors.grey),
+                              const SizedBox(width: 8),
+                              Text(
+                                  'Ubicación: ${widget.laboratorio.ubicacion ?? "No especificada"}'),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
 
-                  // Equipamiento
-                  _buildEquipamientoSection(),
-                  const SizedBox(height: 24),
-
-                  // Normas
-                  _buildNormasSection(),
-                  const SizedBox(height: 24),
-
-                  // Botón de contacto con el responsable
-                  _buildContactoButton(),
+                  // 🔥 HORARIOS
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(Icons.schedule, color: Color(0xFF4FC3C3)),
+                              SizedBox(width: 8),
+                              Text(
+                                'Horarios Disponibles',
+                                style: TextStyle(
+                                    fontSize: 18, fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          if (_loadingHorarios)
+                            const Center(
+                                child: Padding(
+                              padding: EdgeInsets.all(20),
+                              child: CircularProgressIndicator(),
+                            ))
+                          else if (_errorHorarios != null)
+                            Text(_errorHorarios!,
+                                style: const TextStyle(color: Colors.red))
+                          else if (_horarios.isEmpty)
+                            Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Colors.orange[50],
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Row(
+                                children: [
+                                  Icon(Icons.info_outline, color: Colors.orange),
+                                  SizedBox(width: 8),
+                                  Text('No hay horarios configurados'),
+                                ],
+                              ),
+                            )
+                          else
+                            ..._agruparPorDia().entries.map((entry) {
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: Colors.blue[50],
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: Colors.blue[200]!),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        entry.key,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 15,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        children: entry.value.map((h) {
+                                          return Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                              vertical: 6,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.green[100],
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                            child: Text(
+                                              h.rangoHorario,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: Colors.green[800],
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          );
+                                        }).toList(),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -864,213 +1111,16 @@ class _LabDetailsPageState extends State<LabDetailsPage> {
     );
   }
 
-  Widget _buildImageGallery() {
-    final images = widget.lab['imagenes'] as List;
-    return SizedBox(
-      height: 200,
-      child: Stack(
-        children: [
-          PageView.builder(
-            itemCount: images.length,
-            onPageChanged: (index) {
-              setState(() {
-                _currentImageIndex = index;
-              });
-            },
-            itemBuilder: (context, index) {
-              return ClipRRect(
-                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
-                child: Image.network(
-                  images[index],
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                ),
-              );
-            },
-          ),
-          Positioned(
-            bottom: 8,
-            left: 0,
-            right: 0,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(
-                images.length,
-                (index) => Container(
-                  width: 8,
-                  height: 8,
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: _currentImageIndex == index
-                        ? const Color(0xFF4FC3C3)
-                        : Colors.white.withOpacity(0.6),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMainInfo() {
-    final lab = widget.lab;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          lab['nombre'],
-          style: const TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF2C3E50),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          lab['descripcion'],
-          style: const TextStyle(fontSize: 14, color: Colors.black87),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Icon(Icons.location_on, size: 16, color: Colors.grey[700]),
-            const SizedBox(width: 4),
-            Text(
-              lab['ubicacion'],
-              style: TextStyle(fontSize: 13, color: Colors.grey[700]),
-            ),
-            const SizedBox(width: 16),
-            Icon(Icons.people, size: 16, color: Colors.grey[700]),
-            const SizedBox(width: 4),
-            Text(
-              '${lab['capacidad']} personas',
-              style: TextStyle(fontSize: 13, color: Colors.grey[700]),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildHorariosSection() {
-    final horarios = widget.lab['horarios_disponibles'] as List;
-    if (horarios.isEmpty) {
-      return const Text(
-        'No hay horarios disponibles',
-        style: TextStyle(fontSize: 13, color: Colors.red),
-      );
+  Map<String, List<HorarioLaboratorio>> _agruparPorDia() {
+    final Map<String, List<HorarioLaboratorio>> agrupados = {};
+    for (var h in _horarios) {
+      if (!agrupados.containsKey(h.diaSemana)) {
+        agrupados[h.diaSemana] = [];
+      }
+      agrupados[h.diaSemana]!.add(h);
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Horarios disponibles:',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF2C3E50),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          children: horarios.map((h) {
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.green.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                h,
-                style: const TextStyle(fontSize: 12, color: Colors.green),
-              ),
-            );
-          }).toList(),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildEquipamientoSection() {
-    final equipamiento = widget.lab['equipamiento'] as List;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Equipamiento:',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF2C3E50),
-          ),
-        ),
-        const SizedBox(height: 8),
-        ...equipamiento.map((e) => Row(
-              children: [
-                const Icon(Icons.check, size: 14, color: Color(0xFF4FC3C3)),
-                const SizedBox(width: 6),
-                Text(
-                  e,
-                  style: const TextStyle(fontSize: 13, color: Colors.black87),
-                ),
-              ],
-            )),
-      ],
-    );
-  }
-
-  Widget _buildNormasSection() {
-    final normas = widget.lab['normas'] as List;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Normas de uso:',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF2C3E50),
-          ),
-        ),
-        const SizedBox(height: 8),
-        ...normas.map((n) => Row(
-              children: [
-                const Icon(Icons.rule, size: 14, color: Colors.orange),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    n,
-                    style: const TextStyle(fontSize: 13, color: Colors.black87),
-                  ),
-                ),
-              ],
-            )),
-      ],
-    );
-  }
-
-  Widget _buildContactoButton() {
-    final lab = widget.lab;
-    return SizedBox(
-      width: double.infinity,
-      child: ElevatedButton.icon(
-        onPressed: () {
-          // Aquí podrías abrir email o llamar al responsable
-        },
-        icon: const Icon(Icons.email),
-        label: Text('Contactar a ${lab['responsable']}'),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF2C3C50),
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        ),
-      ),
-    );
+    return agrupados;
   }
 }
+
+

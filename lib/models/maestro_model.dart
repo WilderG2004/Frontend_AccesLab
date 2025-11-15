@@ -1,3 +1,5 @@
+// Archivo maestro_model.dart
+
 // ============================================
 // TIPO DE IDENTIFICACIÓN
 // ============================================
@@ -55,7 +57,7 @@ class TipoSolicitante {
     return TipoSolicitante(
       solicitanteId: json['Solicitante_Id'] ?? json['solicitante_id'],
       nombreSolicitante: json['Nombre_Solicitante'] ?? 
-                        json['nombre_solicitante'] ?? '',
+                         json['nombre_solicitante'] ?? '',
     );
   }
 
@@ -280,7 +282,7 @@ class Categoria {
 }
 
 // ============================================
-// OBJETOS
+// OBJETOS (General)
 // ============================================
 class Objeto {
   final int objetoId;
@@ -347,6 +349,48 @@ class Objeto {
   @override
   int get hashCode => objetoId.hashCode;
 }
+
+// ============================================
+// OBJETOS SOLICITADOS (Para la Reserva) 👈 CLASE AÑADIDA/CORREGIDA
+// Esta clase resuelve los errores en tu 'reserva_Page'
+// ============================================
+class ObjetoSolicitado {
+  final int? objetoId; // Id si es un objeto existente, null si es nuevo
+  final String nombreObjeto;
+  final int cantidad; // El getter 'cantidad' que faltaba
+  final String? descripcionObjeto; // La descripción opcional para objetos nuevos
+
+  ObjetoSolicitado({
+    this.objetoId,
+    required this.nombreObjeto,
+    required this.cantidad,
+    this.descripcionObjeto,
+  });
+
+  // Puedes añadir un factory constructor si necesitas deserializar ObjetoSolicitado desde JSON
+  factory ObjetoSolicitado.fromJson(Map<String, dynamic> json) {
+    return ObjetoSolicitado(
+      objetoId: json['objetos_id'],
+      nombreObjeto: json['nombre_objeto'] ?? '',
+      cantidad: json['Cantidad_Objetos'] ?? json['cantidad'] ?? 0,
+      descripcionObjeto: json['descripcion_objeto'],
+    );
+  }
+
+  // Se añade un método toJson, necesario para el mapeo que haces en _crearSolicitud
+  Map<String, dynamic> toJson() {
+    return {
+      if (objetoId != null) 'objetos_id': objetoId,
+      'nombre_objeto': nombreObjeto,
+      'Cantidad_Objetos': cantidad,
+      if (descripcionObjeto != null) 'descripcion_objeto': descripcionObjeto,
+    };
+  }
+
+  @override
+  String toString() => '$nombreObjeto (x$cantidad)';
+}
+
 
 // ============================================
 // LABORATORIOS

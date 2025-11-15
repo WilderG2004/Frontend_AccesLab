@@ -1,3 +1,4 @@
+import 'dart:async'; // ✅ AGREGAR ESTA LÍNEA
 import 'package:flutter/material.dart';
 import '../models/auth_model.dart';
 import '../models/usuario_model.dart';
@@ -12,6 +13,7 @@ class AuthProvider with ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
   bool _isInitialized = false;
+  bool _isInitializing = true; // ✅ AGREGAR ESTE CAMPO
 
   // Getters
   SessionData? get sessionData => _sessionData;
@@ -29,15 +31,21 @@ class AuthProvider with ChangeNotifier {
   Future<void> initialize() async {
     if (_isInitialized) return;
 
+    print('🔄 AuthProvider.initialize() - Iniciando...'); // ✅ AGREGAR LOG
+    _isInitializing = true; // ✅ MARCAR COMO INICIALIZANDO
     _setLoading(true);
+    
     try {
       final savedSession = await _authService.getSavedSession();
       if (savedSession != null) {
+        print('🔑 Sesión guardada encontrada'); // ✅ AGREGAR LOG
         // Verificar que el token siga siendo válido
         try {
           final usuario = await _authService.getMe(savedSession.accessToken);
           _sessionData = savedSession.copyWith(usuario: usuario);
+          print('✅ Usuario cargado desde sesión guardada: ${usuario.nombreCompleto}'); // ✅ AGREGAR LOG
         } catch (e) {
+          print('⚠️  Token expirado, intentando refrescar...'); // ✅ AGREGAR LOG
           // Si el token no es válido, intentar refrescar
           try {
             final newAccessToken = await _authService.refreshToken(savedSession.refreshToken);
@@ -47,20 +55,34 @@ class AuthProvider with ChangeNotifier {
               refreshToken: savedSession.refreshToken,
               usuario: usuario,
             );
+            print('✅ Token refrescado exitosamente'); // ✅ AGREGAR LOG
           } catch (e) {
+            print('❌ Error al refrescar token: $e'); // ✅ AGREGAR LOG
             // Si falla el refresh, cerrar sesión
             await _authService.logout();
             _sessionData = null;
           }
         }
+      } else {
+        print('⚠️  No hay sesión guardada'); // ✅ AGREGAR LOG
       }
       _isInitialized = true;
     } catch (e) {
-      debugPrint('Error al inicializar sesión: $e');
+      debugPrint('❌ Error al inicializar sesión: $e');
       _sessionData = null;
       _isInitialized = true;
     } finally {
+      _isInitializing = false; // ✅ MARCAR COMO FINALIZADO
       _setLoading(false);
+      
+      // ✅ AGREGAR: Notificar solo después de terminar la inicialización
+      scheduleMicrotask(() {
+        if (!_isInitializing) {
+          notifyListeners();
+        }
+      });
+      
+      print('✅ AuthProvider.initialize() - Completado'); // ✅ AGREGAR LOG
     }
   }
 
@@ -198,9 +220,18 @@ class AuthProvider with ChangeNotifier {
   // ============================================
   // MÉTODOS AUXILIARES
   // ============================================
+  // ✅ MODIFICAR ESTE MÉTODO COMPLETO
   void _setLoading(bool value) {
+    if (_isLoading == value) return; // ✅ Evitar cambios innecesarios
+    
     _isLoading = value;
-    notifyListeners();
+    
+    // ✅ CAMBIO CRÍTICO: No notificar durante la inicialización
+    if (!_isInitializing) {
+      scheduleMicrotask(() {
+        notifyListeners();
+      });
+    }
   }
 
   void _setError(String message) {
@@ -225,9 +256,18 @@ class AuthProvider with ChangeNotifier {
   String getInitialRoute() {
     if (usuario == null) return '/login';
     
-    // Si el rolId es 1 (Admin), va a home_page (admin)
-    // Si el rolId es diferente de 1, va a home_page_usuario
-    return usuario!.rolId == 1 ? '/home' : '/home-usuario';
+    print('🔐 Verificando ruta para usuario: ${usuario!.username}');
+    print('   - rolId: ${usuario!.rolId}');
+    print('   - isAdmin: ${usuario!.isAdmin}');
+    print('   - esAdmin getter: ${usuario!.esAdmin}');
+    
+    if (usuario!.esAdmin) {
+      print('   ➜ Redirigiendo a /home (Admin)');
+      return '/home';
+    }
+    
+    print('   ➜ Redirigiendo a /home-usuario (Estudiante)');
+    return '/home-usuario';
   }
 }
 

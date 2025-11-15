@@ -4,8 +4,8 @@ import 'package:http/http.dart' as http;
 import 'dart:async';
 import 'dart:convert';
 
-import '../config/api_config.dart';
-import '../Providers/auth_provider.dart';
+import 'package:login/config/api_config.dart';
+import 'package:login/Providers/auth_provider.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({Key? key}) : super(key: key);
@@ -103,6 +103,17 @@ class _LoginPageState extends State<LoginPage> {
     if (!mounted) return;
 
     if (success) {
+
+      print('=== DEBUG LOGIN ===');
+      print('Usuario: ${authProvider.usuario?.nombreCompleto}');
+      print('Username: ${authProvider.usuario?.username}');
+      print('RolId: ${authProvider.usuario?.rolId}');
+      print('RolNombre: ${authProvider.usuario?.rolNombre}');
+      print('IsAdmin: ${authProvider.usuario?.isAdmin}');
+      print('EsAdmin getter: ${authProvider.usuario?.esAdmin}');
+      print('Ruta calculada: ${authProvider.getInitialRoute()}');
+      print('==================');
+      
       // Obtener la ruta según el rol del usuario
       final initialRoute = authProvider.getInitialRoute();
 
@@ -132,6 +143,7 @@ class _LoginPageState extends State<LoginPage> {
       );
     }
   }
+  
 
   // ============================================
   // UI

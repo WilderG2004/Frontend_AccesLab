@@ -11,6 +11,8 @@ dependencies:
   flutter:
     sdk: flutter
 
+  url_launcher: ^6.2.2 
+
   # UI
   cupertino_icons: ^1.0.8
 

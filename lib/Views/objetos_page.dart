@@ -1,25 +1,11 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
-
-void main() {
-  runApp(const AccesLabApp());
-}
-
-class AccesLabApp extends StatelessWidget {
-  const AccesLabApp({Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Objetos - AccesLab',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        primaryColor: const Color(0xFF2C3E50),
-        fontFamily: 'Roboto',
-      ),
-      home: const ObjetosPage(),
-    );
-  }
-}
+import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
+import 'package:login/Providers/auth_provider.dart';
+import 'package:login/config/api_config.dart';
+import 'package:login/models/maestro_model.dart';
+import 'package:login/service/maestro_service.dart';
 
 class ObjetosPage extends StatefulWidget {
   const ObjetosPage({Key? key}) : super(key: key);
@@ -29,1061 +15,1200 @@ class ObjetosPage extends StatefulWidget {
 }
 
 class _ObjetosPageState extends State<ObjetosPage> {
-  // Simular rol del usuario (vendría de tu API Django)
-  final String userRole = "Estudiante"; // Cambiar a "Administrador", "Técnico"
+  final MaestrosService _maestrosService = MaestrosService();
   
-  String _searchQuery = "";
-  String _filterCategoria = "Todas";
-  String _filterEstado = "Todos";
-  String _filterLaboratorio = "Todos";
-  int _filterCantidadMin = 0;
-  String _ordenamiento = "nombre";
-
-  // Datos simulados (vendrían de tu API Django)
-  final List<Map<String, dynamic>> _objetos = [
-    {
-      'id': 1,
-      'nombre': 'Microscopio óptico Zeiss',
-      'codigo': 'OBJ-MIC-101',
-      'laboratorio': 'Laboratorio de Biología 101',
-      'estado': 'Disponible',
-      'cantidad': 5,
-      'categoria': 'Equipos',
-      'descripcion': 'Microscopio óptico profesional con aumento de 100x a 1000x',
-      'imagen': 'https://plus.unsplash.com/premium_photo-1758741334874-57aabddb96ba?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=774',
-      'fecha_adquisicion': '2023-01-15',
-      'responsable': 'Dra. Ana Jiménez',
-      'notas': 'Requiere calibración cada 6 meses. Uso delicado.',
-      'historial_prestamos': [
-        {'usuario': 'Kate Mendoza', 'fecha_prestamo': '2025-10-20', 'fecha_devolucion': '2025-10-22', 'estado': 'Devuelto'},
-        {'usuario': 'Juan Pérez', 'fecha_prestamo': '2025-10-15', 'fecha_devolucion': '2025-10-17', 'estado': 'Devuelto'},
-      ],
-    },
-    {
-      'id': 2,
-      'nombre': 'Bureta graduada 50ml',
-      'codigo': 'OBJ-BUR-203',
-      'laboratorio': 'Laboratorio de Química 301',
-      'estado': 'Disponible',
-      'cantidad': 12,
-      'categoria': 'Herramientas',
-      'descripcion': 'Bureta de vidrio con precisión de 0.1ml',
-      'imagen': 'https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?w=400',
-      'fecha_adquisicion': '2022-08-10',
-      'responsable': 'Dr. Carlos Méndez',
-      'notas': 'Lavar con agua destilada después de cada uso.',
-      'historial_prestamos': [],
-    },
-    {
-      'id': 3,
-      'nombre': 'Ácido Sulfúrico H2SO4 1L',
-      'codigo': 'OBJ-REA-305',
-      'laboratorio': 'Laboratorio de Química 301',
-      'estado': 'Disponible',
-      'cantidad': 3,
-      'categoria': 'Reactivos',
-      'descripcion': 'Ácido sulfúrico concentrado al 98%',
-      'imagen': 'https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?w=400',
-      'fecha_adquisicion': '2024-03-20',
-      'responsable': 'Dr. Carlos Méndez',
-      'notas': '⚠️ PELIGRO: Corrosivo. Usar con protección completa. Almacenar en lugar ventilado.',
-      'historial_prestamos': [
-        {'usuario': 'María García', 'fecha_prestamo': '2025-10-18', 'fecha_devolucion': null, 'estado': 'En uso'},
-      ],
-    },
-    {
-      'id': 4,
-      'nombre': 'Computador Dell i7',
-      'codigo': 'OBJ-PC-402',
-      'laboratorio': 'Laboratorio de Informática 402',
-      'estado': 'Mantenimiento',
-      'cantidad': 1,
-      'categoria': 'Equipos',
-      'descripcion': 'PC de escritorio Intel Core i7, 16GB RAM, SSD 512GB',
-      'imagen': 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=400',
-      'fecha_adquisicion': '2023-06-01',
-      'responsable': 'Ing. Pedro Ramírez',
-      'notas': 'En reparación por falla en tarjeta gráfica. Fecha estimada de reparación: 2025-11-05',
-      'historial_prestamos': [],
-    },
-    {
-      'id': 5,
-      'nombre': 'Pipeta automática 10-100µl',
-      'codigo': 'OBJ-PIP-107',
-      'laboratorio': 'Laboratorio de Biología 101',
-      'estado': 'Prestado',
-      'cantidad': 0,
-      'categoria': 'Herramientas',
-      'descripcion': 'Pipeta de volumen variable para laboratorio',
-      'imagen': 'https://images.unsplash.com/photo-1582719471137-c3967ffb1c42?w=400',
-      'fecha_adquisicion': '2023-09-12',
-      'responsable': 'Dra. Ana Jiménez',
-      'notas': 'Calibrar antes de cada uso de precisión.',
-      'historial_prestamos': [
-        {'usuario': 'Pedro Martínez', 'fecha_prestamo': '2025-10-25', 'fecha_devolucion': null, 'estado': 'En uso'},
-      ],
-    },
-    {
-      'id': 6,
-      'nombre': 'Multímetro digital Fluke',
-      'codigo': 'OBJ-MUL-208',
-      'laboratorio': 'Laboratorio de Física 205',
-      'estado': 'Disponible',
-      'cantidad': 8,
-      'categoria': 'Equipos',
-      'descripcion': 'Multímetro profesional para mediciones eléctricas',
-      'imagen': 'https://images.unsplash.com/photo-1564325724739-bae0bd08762c?w=400',
-      'fecha_adquisicion': '2024-01-10',
-      'responsable': 'Ing. María Torres',
-      'notas': 'Verificar baterías antes de usar.',
-      'historial_prestamos': [],
-    },
-    {
-      'id': 7,
-      'nombre': 'Hidróxido de Sodio NaOH 500g',
-      'codigo': 'OBJ-REA-306',
-      'laboratorio': 'Laboratorio de Química 301',
-      'estado': 'Agotado',
-      'cantidad': 0,
-      'categoria': 'Reactivos',
-      'descripcion': 'Hidróxido de sodio en lentejas',
-      'imagen': 'https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?w=400',
-      'fecha_adquisicion': '2024-02-15',
-      'responsable': 'Dr. Carlos Méndez',
-      'notas': '⚠️ Reactivo agotado. En proceso de reposición.',
-      'historial_prestamos': [],
-    },
-    {
-      'id': 8,
-      'nombre': 'Balanza analítica 0.0001g',
-      'codigo': 'OBJ-BAL-104',
-      'laboratorio': 'Laboratorio de Química 301',
-      'estado': 'Disponible',
-      'cantidad': 2,
-      'categoria': 'Equipos',
-      'descripcion': 'Balanza de precisión para pesaje de sustancias',
-      'imagen': 'https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?w=400',
-      'fecha_adquisicion': '2023-11-05',
-      'responsable': 'Dr. Carlos Méndez',
-      'notas': 'Calibrar semanalmente. No mover de su ubicación.',
-      'historial_prestamos': [],
-    },
-  ];
+  List<Objeto> _objetos = [];
+  List<Categoria> _categorias = [];
+  bool _isLoading = false;
+  bool _loadingCategorias = false;
+  String? _errorMessage;
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.grey[200],
-      body: Padding(
-        padding: const EdgeInsets.all(50),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ENCABEZADO
-            _buildHeader(),
-            const SizedBox(height: 24),
-            
-            // BUSCADOR Y ORDENAMIENTO
-            _buildSearchBar(),
-            const SizedBox(height: 16),
-            
-            // FILTROS
-            _buildFilters(),
-            const SizedBox(height: 24),
-            
-            // RESULTADOS
-            _buildResultsHeader(),
-            const SizedBox(height: 16),
-            
-            // GRID DE OBJETOS
-            Expanded(
-              child: _buildObjetosGrid(),
-            ),
-          ],
-        ),
+  void initState() {
+    super.initState();
+    _loadCategorias();
+    _loadObjetos();
+  }
+
+  // ============================================
+  // CARGAR CATEGORÍAS
+  // ============================================
+  Future<void> _loadCategorias() async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+
+    if (authProvider.accessToken == null) return;
+
+    setState(() => _loadingCategorias = true);
+
+    try {
+      final categorias = await _maestrosService.getCategorias(
+        authProvider.accessToken!,
+      );
+
+      setState(() {
+        _categorias = categorias;
+        _loadingCategorias = false;
+      });
+    } catch (e) {
+      setState(() {
+        _loadingCategorias = false;
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error al cargar categorías: ${e.toString()}'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+    }
+  }
+
+  // ============================================
+  // CARGAR OBJETOS
+  // ============================================
+  Future<void> _loadObjetos() async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+
+    if (authProvider.accessToken == null) {
+      setState(() => _errorMessage = 'No hay sesión activa');
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final url = Uri.parse('${ApiConfig.baseUrl}/api/maestros/objetos/');
+      final response = await http.get(
+        url,
+        headers: ApiConfig.getAuthHeaders(authProvider.accessToken!),
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        setState(() {
+          _objetos = data.map((e) => Objeto.fromJson(e)).toList();
+          _isLoading = false;
+        });
+      } else {
+        setState(() {
+          _errorMessage = 'Error al cargar objetos: ${response.statusCode}';
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _errorMessage = 'Error al conectar con el servidor: $e';
+        _isLoading = false;
+      });
+    }
+  }
+
+  // ============================================
+  // CREAR OBJETO CON CATEGORÍA
+  // ============================================
+  Future<void> _crearObjeto() async {
+    await showDialog(
+      context: context,
+      builder: (context) => CreateObjetoDialog(
+        categorias: _categorias,
+        onObjetoCreado: () {
+          _loadObjetos();
+          _loadCategorias(); // Recargar categorías por si se creó una nueva
+        },
       ),
-      floatingActionButton: userRole == "Administrador" || userRole == "Técnico"
-          ? FloatingActionButton.extended(
-              onPressed: () => _showAddObjetoDialog(context),
-              backgroundColor: const Color(0xFF4FC3C3),
-              icon: const Icon(Icons.add),
-              label: const Text('Agregar Objeto'),
-            )
-          : null,
     );
   }
 
-  Widget _buildHeader() {
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: const Color(0xFF4FC3C3).withOpacity(0.1),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Icon(
-            Icons.inventory_2,
-            color: Color(0xFF4FC3C3),
-            size: 32,
-          ),
-        ),
-        const SizedBox(width: 16),
-        const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Objetos Disponibles',
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF2C3E50),
-              ),
-            ),
-            Text(
-              'Gestiona y consulta los recursos de los laboratorios',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.black54,
-              ),
-            ),
-          ],
-        ),
-      ],
+  // ============================================
+  // EDITAR OBJETO
+  // ============================================
+  Future<void> _editarObjeto(Objeto obj) async {
+    await showDialog(
+      context: context,
+      builder: (context) => EditObjetoDialog(
+        objeto: obj,
+        categorias: _categorias,
+        onObjetoEditado: () {
+          _loadObjetos();
+          _loadCategorias(); // Recargar categorías por si se creó una nueva
+        },
+      ),
     );
   }
 
-  Widget _buildSearchBar() {
-    return Row(
-      children: [
-        Expanded(
-          child: TextField(
-            decoration: InputDecoration(
-              hintText: 'Buscar por nombre o código del objeto...',
-              prefixIcon: const Icon(Icons.search, color: Color(0xFF4FC3C3)),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
-              filled: true,
-              fillColor: Colors.white,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 16,
-              ),
-            ),
-            onChanged: (value) {
-              setState(() {
-                _searchQuery = value;
-              });
-            },
-          ),
-        ),
-        const SizedBox(width: 16),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: DropdownButton<String>(
-            value: _ordenamiento,
-            underline: const SizedBox(),
-            icon: const Icon(Icons.sort),
-            items: const [
-              DropdownMenuItem(value: 'nombre', child: Text('Ordenar por nombre')),
-              DropdownMenuItem(value: 'cantidad', child: Text('Ordenar por cantidad')),
-              DropdownMenuItem(value: 'estado', child: Text('Ordenar por estado')),
-            ],
-            onChanged: (value) {
-              setState(() {
-                _ordenamiento = value!;
-              });
-            },
-          ),
-        ),
-      ],
-    );
-  }
+  // ============================================
+  // ELIMINAR OBJETO
+  // ============================================
+  Future<void> _eliminarObjeto(int id) async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
-  Widget _buildFilters() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirmar eliminación'),
+        content: const Text('¿Seguro que deseas eliminar este objeto?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Eliminar'),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    );
+
+    if (confirm != true) return;
+
+    final url = Uri.parse('${ApiConfig.baseUrl}/api/maestros/objetos/$id/');
+    final response = await http.delete(
+      url,
+      headers: ApiConfig.getAuthHeaders(authProvider.accessToken!),
+    );
+
+    if (response.statusCode == 204) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Objeto eliminado correctamente'),
+          backgroundColor: Colors.green,
+        ),
+      );
+      _loadObjetos();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error al eliminar: ${response.body}'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  // ============================================
+  // INTERFAZ MEJORADA
+  // ============================================
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Gestión de Objetos'),
+        backgroundColor: const Color(0xFF4FC3C3),
+      ),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: const Color(0xFF4FC3C3),
+        onPressed: _crearObjeto,
+        child: const Icon(Icons.add, color: Colors.white),
+      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _errorMessage != null
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
+                      const SizedBox(height: 16),
+                      Text(
+                        _errorMessage!,
+                        style: TextStyle(color: Colors.red[700]),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton.icon(
+                        onPressed: _loadObjetos,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Reintentar'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF4FC3C3),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : _objetos.isEmpty
+                  ? Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.inventory_2_outlined,
+                              size: 80, color: Colors.grey[300]),
+                          const SizedBox(height: 16),
+                          Text(
+                            'No hay objetos registrados',
+                            style: TextStyle(
+                              fontSize: 18,
+                              color: Colors.grey[600],
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Presiona el botón + para crear uno',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.grey[500],
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: _loadObjetos,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          int crossAxisCount = 2;
+                          if (constraints.maxWidth > 1200) {
+                            crossAxisCount = 3;
+                          } else if (constraints.maxWidth < 600) {
+                            crossAxisCount = 1;
+                          }
+
+                          return GridView.builder(
+                            padding: const EdgeInsets.all(16),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: crossAxisCount,
+                              crossAxisSpacing: 16,
+                              mainAxisSpacing: 16,
+                              childAspectRatio: 1.3,
+                            ),
+                            itemCount: _objetos.length,
+                            itemBuilder: (context, index) {
+                              final obj = _objetos[index];
+                              return Card(
+                                elevation: 3,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Container(
+                                  padding: const EdgeInsets.all(20),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      // Título con ícono
+                                      Row(
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.all(8),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFF4FC3C3)
+                                                  .withOpacity(0.1),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: const Icon(
+                                              Icons.inventory_2,
+                                              color: Color(0xFF4FC3C3),
+                                              size: 24,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Text(
+                                              obj.nombreObjeto,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 16,
+                                                color: Color(0xFF2C3E50),
+                                              ),
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+
+                                      const SizedBox(height: 12),
+
+                                      // Stock
+                                      Row(
+                                        children: [
+                                          Icon(Icons.shopping_cart,
+                                              size: 16, color: Colors.grey[600]),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            'Stock: ${obj.cantStock ?? 0}',
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              color: Colors.grey[700],
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+
+                                      const SizedBox(height: 8),
+
+                                      // Categoría
+                                      if (obj.categoria != null)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: Colors.purple[50],
+                                            borderRadius:
+                                                BorderRadius.circular(6),
+                                          ),
+                                          child: Text(
+                                            obj.categoria!.nombreCategoria,
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: Colors.purple[700],
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+
+                                      const SizedBox(height: 8),
+
+                                      // Descripción
+                                      if (obj.descripcion != null &&
+                                          obj.descripcion!.isNotEmpty)
+                                        Text(
+                                          obj.descripcion!,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.grey[600],
+                                          ),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+
+                                      const Spacer(),
+
+                                      const Divider(height: 20),
+
+                                      // Botones
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.end,
+                                        children: [
+                                          OutlinedButton.icon(
+                                            onPressed: () =>
+                                                _editarObjeto(obj),
+                                            icon: const Icon(Icons.edit,
+                                                size: 16),
+                                            label: const Text('Editar'),
+                                            style: OutlinedButton.styleFrom(
+                                              foregroundColor: Colors.blue,
+                                              side: const BorderSide(
+                                                  color: Colors.blue),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 12,
+                                                vertical: 8,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          OutlinedButton.icon(
+                                            onPressed: () =>
+                                                _eliminarObjeto(obj.objetoId),
+                                            icon: const Icon(Icons.delete,
+                                                size: 16),
+                                            label: const Text('Eliminar'),
+                                            style: OutlinedButton.styleFrom(
+                                              foregroundColor: Colors.red,
+                                              side: const BorderSide(
+                                                  color: Colors.red),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 12,
+                                                vertical: 8,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ),
+    );
+  }
+}
+
+// ============================================
+// DIÁLOGO PARA CREAR OBJETO (MEJORADO CON CREACIÓN DE CATEGORÍA)
+// ============================================
+class CreateObjetoDialog extends StatefulWidget {
+  final List<Categoria> categorias;
+  final VoidCallback onObjetoCreado;
+
+  const CreateObjetoDialog({
+    Key? key,
+    required this.categorias,
+    required this.onObjetoCreado,
+  }) : super(key: key);
+
+  @override
+  State<CreateObjetoDialog> createState() => _CreateObjetoDialogState();
+}
+
+class _CreateObjetoDialogState extends State<CreateObjetoDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _nombreController = TextEditingController();
+  final _descripcionController = TextEditingController();
+  final _stockController = TextEditingController();
+  final _imagenUrlController = TextEditingController();
+  final _nuevaCategoriaController = TextEditingController();
+
+  // 🔥 NUEVA LÓGICA: Modo de selección de categoría
+  String _modoCategoria = 'existente'; // 'existente' o 'nueva'
+  int? _categoriaSeleccionada;
+  
+  bool _activo = true;
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _nombreController.dispose();
+    _descripcionController.dispose();
+    _stockController.dispose();
+    _imagenUrlController.dispose();
+    _nuevaCategoriaController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _crearObjeto() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    // Validar categoría según el modo
+    if (_modoCategoria == 'existente' && _categoriaSeleccionada == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Por favor selecciona una categoría'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    if (_modoCategoria == 'nueva' && _nuevaCategoriaController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Por favor escribe el nombre de la nueva categoría'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+
+    setState(() => _isLoading = true);
+
+    try {
+      // 🔥 NUEVA LÓGICA: Decidir entre categoria_id o categoria_nombre
+      final Map<String, dynamic> data = {
+        'Nombre_Objetos': _nombreController.text.trim(),
+        'Descripcion': _descripcionController.text.trim(),
+        'Cant_Stock': int.parse(_stockController.text.trim()),
+        'Imagen_Url': _imagenUrlController.text.trim().isEmpty
+            ? null
+            : _imagenUrlController.text.trim(),
+        'Activo': _activo,
+      };
+
+      // Agregar categoría según el modo
+      if (_modoCategoria == 'existente') {
+        data['categoria_id'] = _categoriaSeleccionada;
+      } else {
+        data['categoria_nombre'] = _nuevaCategoriaController.text.trim();
+      }
+
+      print('🔧 Enviando datos: $data');
+
+      final url = Uri.parse('${ApiConfig.baseUrl}/api/maestros/objetos/');
+      final response = await http.post(
+        url,
+        headers: ApiConfig.getAuthHeaders(authProvider.accessToken!),
+        body: jsonEncode(data),
+      );
+
+      print('📥 Respuesta: ${response.statusCode} - ${response.body}');
+
+      if (mounted) {
+        Navigator.pop(context);
+
+        if (response.statusCode == 201) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                _modoCategoria == 'nueva' 
+                  ? 'Objeto y categoría creados correctamente' 
+                  : 'Objeto creado correctamente'
+              ),
+              backgroundColor: Colors.green,
+            ),
+          );
+          widget.onObjetoCreado();
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error al crear: ${response.body}'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      print('❌ Error: $e');
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Container(
+        width: 500,
+        constraints: const BoxConstraints(maxHeight: 750),
+        padding: const EdgeInsets.all(24),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.filter_list, color: Color(0xFF4FC3C3)),
-              const SizedBox(width: 8),
               const Text(
-                'Filtros',
+                'Nuevo Objeto',
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: 22,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFF2C3E50),
                 ),
               ),
-              const Spacer(),
-              TextButton.icon(
-                onPressed: () {
-                  setState(() {
-                    _filterCategoria = "Todas";
-                    _filterEstado = "Todos";
-                    _filterLaboratorio = "Todos";
-                    _filterCantidadMin = 0;
-                  });
-                },
-                icon: const Icon(Icons.clear, size: 18),
-                label: const Text('Limpiar filtros'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 16,
-            runSpacing: 16,
-            children: [
-              // Filtro Categoría
-              _buildFilterDropdown(
-                label: 'Categoría',
-                value: _filterCategoria,
-                items: ['Todas', 'Equipos', 'Reactivos', 'Herramientas', 'Otros'],
-                onChanged: (value) => setState(() => _filterCategoria = value!),
-              ),
-              
-              // Filtro Estado
-              _buildFilterDropdown(
-                label: 'Estado',
-                value: _filterEstado,
-                items: ['Todos', 'Disponible', 'Prestado', 'Mantenimiento', 'Agotado'],
-                onChanged: (value) => setState(() => _filterEstado = value!),
-              ),
-              
-              // Filtro Laboratorio
-              _buildFilterDropdown(
-                label: 'Laboratorio',
-                value: _filterLaboratorio,
-                items: ['Todos', 'Laboratorio de Química 301', 'Laboratorio de Física 205', 'Laboratorio de Biología 101', 'Laboratorio de Informática 402'],
-                onChanged: (value) => setState(() => _filterLaboratorio = value!),
-              ),
-              
-              // Filtro Cantidad mínima
-              SizedBox(
-                width: 200,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Cantidad mínima: $_filterCantidadMin',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xFF2C3E50),
-                      ),
-                    ),
-                    Slider(
-                      value: _filterCantidadMin.toDouble(),
-                      min: 0,
-                      max: 20,
-                      divisions: 20,
-                      activeColor: const Color(0xFF4FC3C3),
-                      onChanged: (value) {
-                        setState(() {
-                          _filterCantidadMin = value.toInt();
-                        });
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+              const SizedBox(height: 24),
 
-  Widget _buildFilterDropdown({
-    required String label,
-    required String value,
-    required List<String> items,
-    required Function(String?) onChanged,
-  }) {
-    return SizedBox(
-      width: 220,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: Color(0xFF2C3E50),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey[300]!),
-              borderRadius: BorderRadius.circular(8),
-              color: Colors.grey[50],
-            ),
-            child: DropdownButton<String>(
-              value: value,
-              isExpanded: true,
-              underline: const SizedBox(),
-              items: items.map((item) {
-                return DropdownMenuItem(value: item, child: Text(item, overflow: TextOverflow.ellipsis));
-              }).toList(),
-              onChanged: onChanged,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildResultsHeader() {
-    final filteredObjetos = _getFilteredObjetos();
-    return Row(
-      children: [
-        Text(
-          '${filteredObjetos.length} objeto(s) encontrado(s)',
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF2C3E50),
-          ),
-        ),
-        const Spacer(),
-        // Estadísticas rápidas
-        _buildQuickStat('Disponibles', filteredObjetos.where((o) => o['estado'] == 'Disponible').length, Colors.green),
-        const SizedBox(width: 16),
-        _buildQuickStat('Prestados', filteredObjetos.where((o) => o['estado'] == 'Prestado').length, Colors.orange),
-        const SizedBox(width: 16),
-        _buildQuickStat('Mantenimiento', filteredObjetos.where((o) => o['estado'] == 'Mantenimiento').length, Colors.blue),
-      ],
-    );
-  }
-
-  Widget _buildQuickStat(String label, int count, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withOpacity(0.3)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '$count',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              color: color,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  List<Map<String, dynamic>> _getFilteredObjetos() {
-    return _objetos.where((obj) {
-      final matchesSearch = _searchQuery.isEmpty ||
-          obj['nombre'].toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          obj['codigo'].toLowerCase().contains(_searchQuery.toLowerCase());
-      
-      final matchesCategoria = _filterCategoria == "Todas" || obj['categoria'] == _filterCategoria;
-      final matchesEstado = _filterEstado == "Todos" || obj['estado'] == _filterEstado;
-      final matchesLaboratorio = _filterLaboratorio == "Todos" || obj['laboratorio'] == _filterLaboratorio;
-      final matchesCantidad = obj['cantidad'] >= _filterCantidadMin;
-      
-      return matchesSearch && matchesCategoria && matchesEstado && matchesLaboratorio && matchesCantidad;
-    }).toList();
-  }
-
-  Widget _buildObjetosGrid() {
-    final filteredObjetos = _getFilteredObjetos();
-    
-    if (filteredObjetos.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.search_off, size: 64, color: Colors.grey[400]),
-            const SizedBox(height: 16),
-            Text(
-              'No se encontraron objetos',
-              style: TextStyle(fontSize: 16, color: Colors.grey[600]),
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () {
-                setState(() {
-                  _filterCategoria = "Todas";
-                  _filterEstado = "Todos";
-                  _filterLaboratorio = "Todos";
-                  _filterCantidadMin = 0;
-                  _searchQuery = "";
-                });
-              },
-              child: const Text('Limpiar búsqueda y filtros'),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final crossAxisCount = constraints.maxWidth > 1400 ? 4 : (constraints.maxWidth > 1000 ? 3 : (constraints.maxWidth > 600 ? 2 : 1));
-        
-        return GridView.builder(
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: crossAxisCount,
-            childAspectRatio: 0.75,
-            crossAxisSpacing: 16,
-            mainAxisSpacing: 16,
-          ),
-          itemCount: filteredObjetos.length,
-          itemBuilder: (context, index) {
-            return _buildObjetoCard(filteredObjetos[index]);
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildObjetoCard(Map<String, dynamic> objeto) {
-    Color estadoColor;
-    IconData estadoIcon;
-    
-    switch (objeto['estado']) {
-      case 'Disponible':
-        estadoColor = Colors.green;
-        estadoIcon = Icons.check_circle;
-        break;
-      case 'Prestado':
-        estadoColor = Colors.orange;
-        estadoIcon = Icons.loop;
-        break;
-      case 'Mantenimiento':
-        estadoColor = Colors.blue;
-        estadoIcon = Icons.build;
-        break;
-      case 'Agotado':
-        estadoColor = Colors.red;
-        estadoIcon = Icons.cancel;
-        break;
-      default:
-        estadoColor = Colors.grey;
-        estadoIcon = Icons.help;
-    }
-
-    IconData categoriaIcon;
-    switch (objeto['categoria']) {
-      case 'Equipos':
-        categoriaIcon = Icons.precision_manufacturing;
-        break;
-      case 'Reactivos':
-        categoriaIcon = Icons.science;
-        break;
-      case 'Herramientas':
-        categoriaIcon = Icons.handyman;
-        break;
-      default:
-        categoriaIcon = Icons.inventory;
-    }
-
-    return InkWell(
-      onTap: () => _showObjetoDetails(context, objeto),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Imagen
-            Container(
-              height: 140,
-              decoration: BoxDecoration(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                image: DecorationImage(
-                  image: NetworkImage(objeto['imagen']),
-                  fit: BoxFit.cover,
-                ),
-              ),
-              child: Stack(
-                children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.transparent,
-                          Colors.black.withOpacity(0.3),
-                        ],
-                      ),
-                    ),
-                  ),
-                  // Estado
-                  Positioned(
-                    top: 12,
-                    right: 12,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: estadoColor,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(estadoIcon, size: 12, color: Colors.white),
-                          const SizedBox(width: 4),
-                          Text(
-                            objeto['estado'],
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  // Categoría
-                  Positioned(
-                    bottom: 12,
-                    left: 12,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.6),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(categoriaIcon, size: 12, color: Colors.white),
-                          const SizedBox(width: 4),
-                          Text(
-                            objeto['categoria'],
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            
-            // Contenido
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Nombre
-                    Text(
-                      objeto['nombre'],
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF2C3E50),
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      objeto['codigo'],
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Colors.grey[600],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    
-                    // Laboratorio
-                    Row(
-                      children: [
-                        Icon(Icons.domain, size: 14, color: Colors.grey[600]),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            objeto['laboratorio'],
-                            style: TextStyle(fontSize: 11, color: Colors.grey[700]),
-                            overflow: TextOverflow.ellipsis,
-                            maxLines: 2,
-                          ),
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      // Nombre
+                      TextFormField(
+                        controller: _nombreController,
+                        decoration: const InputDecoration(
+                          labelText: 'Nombre del objeto *',
+                          prefixIcon: Icon(Icons.inventory_2),
+                          border: OutlineInputBorder(),
                         ),
-                      ],
-                    ),
-                    const Spacer(),
-                    
-                    const Divider(height: 20),
-                    
-                    // Cantidad
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
+                        validator: (value) =>
+                            value!.isEmpty ? 'Campo requerido' : null,
+                      ),
+                      const SizedBox(height: 16),
+
+                      // 🔥 NUEVA SECCIÓN: Selector de modo de categoría
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.grey[100],
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.grey[300]!),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              Icons.inventory,
-                              size: 18,
-                              color: objeto['cantidad'] > 0 ? const Color(0xFF4FC3C3) : Colors.red,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Cantidad: ${objeto['cantidad']}',
+                            const Text(
+                              'Categoría *',
                               style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: objeto['cantidad'] > 0 ? const Color(0xFF2C3E50) : Colors.red,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF2C3E50),
                               ),
                             ),
+                            const SizedBox(height: 12),
+                            
+                            // Botones de radio para elegir modo
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: RadioListTile<String>(
+                                    title: const Text('Seleccionar existente'),
+                                    value: 'existente',
+                                    groupValue: _modoCategoria,
+                                    onChanged: (value) {
+                                      setState(() {
+                                        _modoCategoria = value!;
+                                        _nuevaCategoriaController.clear();
+                                      });
+                                    },
+                                    contentPadding: EdgeInsets.zero,
+                                    dense: true,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: RadioListTile<String>(
+                                    title: const Text('Crear nueva'),
+                                    value: 'nueva',
+                                    groupValue: _modoCategoria,
+                                    onChanged: (value) {
+                                      setState(() {
+                                        _modoCategoria = value!;
+                                        _categoriaSeleccionada = null;
+                                      });
+                                    },
+                                    contentPadding: EdgeInsets.zero,
+                                    dense: true,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            
+                            const SizedBox(height: 12),
+                            
+                            // Mostrar dropdown o textfield según el modo
+                            if (_modoCategoria == 'existente')
+                              DropdownButtonFormField<int>(
+                                value: _categoriaSeleccionada,
+                                decoration: const InputDecoration(
+                                  labelText: 'Selecciona una categoría',
+                                  prefixIcon: Icon(Icons.category),
+                                  border: OutlineInputBorder(),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                ),
+                                items: widget.categorias.map((cat) {
+                                  return DropdownMenuItem<int>(
+                                    value: cat.categoriaId,
+                                    child: Text(cat.nombreCategoria),
+                                  );
+                                }).toList(),
+                                onChanged: (value) {
+                                  setState(() => _categoriaSeleccionada = value);
+                                },
+                              )
+                            else
+                              TextFormField(
+                                controller: _nuevaCategoriaController,
+                                decoration: const InputDecoration(
+                                  labelText: 'Nombre de la nueva categoría',
+                                  prefixIcon: Icon(Icons.add_circle_outline),
+                                  border: OutlineInputBorder(),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  hintText: 'Ej: Herramientas',
+                                ),
+                                validator: _modoCategoria == 'nueva'
+                                    ? (value) =>
+                                        value!.isEmpty ? 'Campo requerido' : null
+                                    : null,
+                              ),
                           ],
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    
-                    // Botón ver detalles
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () => _showObjetoDetails(context, objeto),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF4FC3C3),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          elevation: 0,
-                        ),
-                        child: const Text(
-                                                    'Ver detalles',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+                      
+                      const SizedBox(height: 16),
 
-  void _showObjetoDetails(BuildContext context, Map<String, dynamic> objeto) {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return Dialog(
-          insetPadding: const EdgeInsets.all(24),
-          child: SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Título y botón cerrar
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        objeto['nombre'],
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF2C3E50),
+                      // Stock
+                      TextFormField(
+                        controller: _stockController,
+                        decoration: const InputDecoration(
+                          labelText: 'Cantidad en stock *',
+                          prefixIcon: Icon(Icons.shopping_cart),
+                          border: OutlineInputBorder(),
+                        ),
+                        keyboardType: TextInputType.number,
+                        validator: (value) {
+                          if (value!.isEmpty) return 'Campo requerido';
+                          if (int.tryParse(value) == null) {
+                            return 'Debe ser un número';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Descripción
+                      TextFormField(
+                        controller: _descripcionController,
+                        decoration: const InputDecoration(
+                          labelText: 'Descripción',
+                          prefixIcon: Icon(Icons.description),
+                          border: OutlineInputBorder(),
+                        ),
+                        maxLines: 3,
+                      ),
+                      const SizedBox(height: 16),
+
+                      // URL de imagen
+                      TextFormField(
+                        controller: _imagenUrlController,
+                        decoration: const InputDecoration(
+                          labelText: 'URL de imagen (opcional)',
+                          prefixIcon: Icon(Icons.image),
+                          border: OutlineInputBorder(),
                         ),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: () => Navigator.pop(context),
+                      const SizedBox(height: 16),
+
+                      // Switch Activo
+                      SwitchListTile(
+                        title: const Text('Objeto activo'),
+                        subtitle: const Text(
+                            'Desactiva si no quieres que esté disponible'),
+                        value: _activo,
+                        activeColor: const Color(0xFF4FC3C3),
+                        onChanged: (value) {
+                          setState(() => _activo = value);
+                        },
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                ),
+              ),
 
-                  // Imagen
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.network(
-                      objeto['imagen'],
-                      width: double.infinity,
-                      height: 200,
-                      fit: BoxFit.cover,
-                    ),
+              const SizedBox(height: 24),
+
+              // Botones
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: _isLoading ? null : () => Navigator.pop(context),
+                    child: const Text('Cancelar'),
                   ),
-                  const SizedBox(height: 20),
-
-                  // Info general
-                  Text('Código: ${objeto['codigo']}',
-                      style: const TextStyle(fontSize: 14, color: Colors.black87)),
-                  Text('Laboratorio: ${objeto['laboratorio']}',
-                      style: const TextStyle(fontSize: 14, color: Colors.black87)),
-                  Text('Categoría: ${objeto['categoria']}',
-                      style: const TextStyle(fontSize: 14, color: Colors.black87)),
-                  Text('Estado: ${objeto['estado']}',
-                      style: const TextStyle(fontSize: 14, color: Colors.black87)),
-                  Text('Cantidad disponible: ${objeto['cantidad']}',
-                      style: const TextStyle(fontSize: 14, color: Colors.black87)),
-                  const SizedBox(height: 16),
-
-                  // Descripción
-                  const Text(
-                    'Descripción:',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  const SizedBox(width: 12),
+                  ElevatedButton(
+                    onPressed: _isLoading ? null : _crearObjeto,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF4FC3C3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 12,
+                      ),
+                    ),
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor:
+                                  AlwaysStoppedAnimation<Color>(Colors.white),
+                            ),
+                          )
+                        : const Text('Crear Objeto'),
                   ),
-                  Text(objeto['descripcion'], style: const TextStyle(fontSize: 14)),
-                  const SizedBox(height: 16),
-
-                  // Notas
-                  const Text(
-                    'Notas:',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                  ),
-                  Text(objeto['notas'], style: const TextStyle(fontSize: 14)),
-                  const SizedBox(height: 20),
-
-                  // Historial de préstamos
-                  if (objeto['historial_prestamos'].isNotEmpty) ...[
-                    const Text(
-                      'Historial de préstamos:',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                    ),
-                    const SizedBox(height: 8),
-                    Column(
-                      children: objeto['historial_prestamos'].map<Widget>((prestamo) {
-                        return Container(
-                          margin: const EdgeInsets.symmetric(vertical: 4),
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.grey[100],
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text('${prestamo['usuario']}'),
-                              Text('${prestamo['estado']}'),
-                              Text(prestamo['fecha_prestamo']),
-                            ],
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ] else
-                    const Text(
-                      'Sin historial de préstamos.',
-                      style: TextStyle(fontSize: 14, color: Colors.black54),
-                    ),
-                  const SizedBox(height: 24),
-
-                  // Botones según rol
-                  if (userRole == "Administrador" || userRole == "Técnico") ...[
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        TextButton(
-                          onPressed: () {
-                            Navigator.pop(context);
-                            _showEditObjetoDialog(context, objeto);
-                          },
-                          child: const Text('Editar'),
-                        ),
-                        const SizedBox(width: 12),
-                        ElevatedButton(
-                          onPressed: () {
-                            Navigator.pop(context);
-                            _confirmarEliminarObjeto(context, objeto);
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.redAccent,
-                            foregroundColor: Colors.white,
-                          ),
-                          child: const Text('Eliminar'),
-                        ),
-                      ],
-                    ),
-                  ],
                 ],
               ),
-            ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
+}
 
-  void _showAddObjetoDialog(BuildContext context) {
-    String nombre = '';
-    String codigo = '';
-    String laboratorio = '';
-    String categoria = 'Equipos';
-    int cantidad = 0;
-    String estado = 'Disponible';
+// ============================================
+// DIÁLOGO PARA EDITAR OBJETO (MEJORADO CON CREACIÓN DE CATEGORÍA)
+// ============================================
+class EditObjetoDialog extends StatefulWidget {
+  final Objeto objeto;
+  final List<Categoria> categorias;
+  final VoidCallback onObjetoEditado;
 
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Agregar nuevo objeto'),
-          content: SingleChildScrollView(
-            child: Column(
-              children: [
-                TextField(
-                  decoration: const InputDecoration(labelText: 'Nombre'),
-                  onChanged: (v) => nombre = v,
-                ),
-                TextField(
-                  decoration: const InputDecoration(labelText: 'Código'),
-                  onChanged: (v) => codigo = v,
-                ),
-                TextField(
-                  decoration: const InputDecoration(labelText: 'Laboratorio'),
-                  onChanged: (v) => laboratorio = v,
-                ),
-                TextField(
-                  decoration: const InputDecoration(labelText: 'Cantidad'),
-                  keyboardType: TextInputType.number,
-                  onChanged: (v) => cantidad = int.tryParse(v) ?? 0,
-                ),
-                DropdownButtonFormField<String>(
-                  value: categoria,
-                  items: ['Equipos', 'Reactivos', 'Herramientas']
-                      .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                      .toList(),
-                  onChanged: (v) => categoria = v!,
-                  decoration: const InputDecoration(labelText: 'Categoría'),
-                ),
-                DropdownButtonFormField<String>(
-                  value: estado,
-                  items: ['Disponible', 'Prestado', 'Mantenimiento', 'Agotado']
-                      .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                      .toList(),
-                  onChanged: (v) => estado = v!,
-                  decoration: const InputDecoration(labelText: 'Estado'),
-                ),
-              ],
+  const EditObjetoDialog({
+    Key? key,
+    required this.objeto,
+    required this.categorias,
+    required this.onObjetoEditado,
+  }) : super(key: key);
+
+  @override
+  State<EditObjetoDialog> createState() => _EditObjetoDialogState();
+}
+
+class _EditObjetoDialogState extends State<EditObjetoDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late TextEditingController _nombreController;
+  late TextEditingController _descripcionController;
+  late TextEditingController _stockController;
+  late TextEditingController _imagenUrlController;
+  final _nuevaCategoriaController = TextEditingController();
+
+  // 🔥 NUEVA LÓGICA: Modo de selección de categoría
+  String _modoCategoria = 'existente';
+  late int? _categoriaSeleccionada;
+  late bool _activo;
+  bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nombreController = TextEditingController(text: widget.objeto.nombreObjeto);
+    _descripcionController =
+        TextEditingController(text: widget.objeto.descripcion ?? '');
+    _stockController =
+        TextEditingController(text: widget.objeto.cantStock?.toString() ?? '0');
+    _imagenUrlController =
+        TextEditingController(text: widget.objeto.imagenUrl ?? '');
+    _categoriaSeleccionada = widget.objeto.categoriaId;
+    _activo = widget.objeto.activo ?? true;
+  }
+
+  @override
+  void dispose() {
+    _nombreController.dispose();
+    _descripcionController.dispose();
+    _stockController.dispose();
+    _imagenUrlController.dispose();
+    _nuevaCategoriaController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _editarObjeto() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    // Validar categoría según el modo
+    if (_modoCategoria == 'existente' && _categoriaSeleccionada == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Por favor selecciona una categoría'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    if (_modoCategoria == 'nueva' && _nuevaCategoriaController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Por favor escribe el nombre de la nueva categoría'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+
+    setState(() => _isLoading = true);
+
+    try {
+      // 🔥 NUEVA LÓGICA: Decidir entre categoria_id o categoria_nombre
+      final Map<String, dynamic> data = {
+        'Nombre_Objetos': _nombreController.text.trim(),
+        'Descripcion': _descripcionController.text.trim(),
+        'Cant_Stock': int.parse(_stockController.text.trim()),
+        'Imagen_Url': _imagenUrlController.text.trim().isEmpty
+            ? null
+            : _imagenUrlController.text.trim(),
+        'Activo': _activo,
+      };
+
+      // Agregar categoría según el modo
+      if (_modoCategoria == 'existente') {
+        data['categoria_id'] = _categoriaSeleccionada;
+      } else {
+        data['categoria_nombre'] = _nuevaCategoriaController.text.trim();
+      }
+
+      print('🔧 Enviando datos: $data');
+
+      final url = Uri.parse(
+          '${ApiConfig.baseUrl}/api/maestros/objetos/${widget.objeto.objetoId}/');
+      final response = await http.patch(
+        url,
+        headers: ApiConfig.getAuthHeaders(authProvider.accessToken!),
+        body: jsonEncode(data),
+      );
+
+      print('📥 Respuesta: ${response.statusCode} - ${response.body}');
+
+      if (mounted) {
+        Navigator.pop(context);
+
+        if (response.statusCode == 200) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                _modoCategoria == 'nueva' 
+                  ? 'Objeto actualizado y categoría creada' 
+                  : 'Objeto actualizado correctamente'
+              ),
+              backgroundColor: Colors.blue,
             ),
+          );
+          widget.onObjetoEditado();
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error al actualizar: ${response.body}'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      print('❌ Error: $e');
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: Colors.red,
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancelar'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                setState(() {
-                  _objetos.add({
-                    'id': _objetos.length + 1,
-                    'nombre': nombre,
-                    'codigo': codigo,
-                    'laboratorio': laboratorio,
-                    'categoria': categoria,
-                    'cantidad': cantidad,
-                    'estado': estado,
-                    'imagen': 'https://via.placeholder.com/300',
-                    'descripcion': '',
-                    'notas': '',
-                    'historial_prestamos': [],
-                  });
-                });
-                Navigator.pop(context);
-              },
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF4FC3C3)),
-              child: const Text('Guardar'),
-            ),
-          ],
         );
-      },
-    );
+      }
+    }
   }
 
-  void _showEditObjetoDialog(BuildContext context, Map<String, dynamic> objeto) {
-    // En la práctica, aquí podrías usar controladores de texto
-    _showAddObjetoDialog(context); // por simplicidad reutilizamos el formulario
-  }
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Container(
+        width: 500,
+        constraints: const BoxConstraints(maxHeight: 750),
+        padding: const EdgeInsets.all(24),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Editar Objeto',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF2C3E50),
+                ),
+              ),
+              const SizedBox(height: 24),
 
-  void _confirmarEliminarObjeto(BuildContext context, Map<String, dynamic> objeto) {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Eliminar objeto'),
-          content: Text('¿Estás seguro de eliminar "${objeto['nombre']}"?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancelar'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                setState(() {
-                  _objetos.remove(objeto);
-                });
-                Navigator.pop(context);
-              },
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-              child: const Text('Eliminar'),
-            ),
-          ],
-        );
-      },
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      TextFormField(
+                        controller: _nombreController,
+                        decoration: const InputDecoration(
+                          labelText: 'Nombre del objeto *',
+                          prefixIcon: Icon(Icons.inventory_2),
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) =>
+                            value!.isEmpty ? 'Campo requerido' : null,
+                      ),
+                      const SizedBox(height: 16),
+
+                      // 🔥 NUEVA SECCIÓN: Selector de modo de categoría
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.grey[100],
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.grey[300]!),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Categoría *',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF2C3E50),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: RadioListTile<String>(
+                                    title: const Text('Seleccionar existente'),
+                                    value: 'existente',
+                                    groupValue: _modoCategoria,
+                                    onChanged: (value) {
+                                      setState(() {
+                                        _modoCategoria = value!;
+                                        _nuevaCategoriaController.clear();
+                                      });
+                                    },
+                                    contentPadding: EdgeInsets.zero,
+                                    dense: true,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: RadioListTile<String>(
+                                    title: const Text('Crear nueva'),
+                                    value: 'nueva',
+                                    groupValue: _modoCategoria,
+                                    onChanged: (value) {
+                                      setState(() {
+                                        _modoCategoria = value!;
+                                        _categoriaSeleccionada = null;
+                                      });
+                                    },
+                                    contentPadding: EdgeInsets.zero,
+                                    dense: true,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            
+                            const SizedBox(height: 12),
+                            
+                            if (_modoCategoria == 'existente')
+                              DropdownButtonFormField<int>(
+                                value: _categoriaSeleccionada,
+                                decoration: const InputDecoration(
+                                  labelText: 'Selecciona una categoría',
+                                  prefixIcon: Icon(Icons.category),
+                                  border: OutlineInputBorder(),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                ),
+                                items: widget.categorias.map((cat) {
+                                  return DropdownMenuItem<int>(
+                                    value: cat.categoriaId,
+                                    child: Text(cat.nombreCategoria),
+                                  );
+                                }).toList(),
+                                onChanged: (value) {
+                                  setState(() => _categoriaSeleccionada = value);
+                                },
+                              )
+                            else
+                              TextFormField(
+                                controller: _nuevaCategoriaController,
+                                decoration: const InputDecoration(
+                                  labelText: 'Nombre de la nueva categoría',
+                                  prefixIcon: Icon(Icons.add_circle_outline),
+                                  border: OutlineInputBorder(),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  hintText: 'Ej: Herramientas',
+                                ),
+                                validator: _modoCategoria == 'nueva'
+                                    ? (value) =>
+                                        value!.isEmpty ? 'Campo requerido' : null
+                                    : null,
+                              ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      TextFormField(
+                        controller: _stockController,
+                        decoration: const InputDecoration(
+                          labelText: 'Cantidad en stock *',
+                          prefixIcon: Icon(Icons.shopping_cart),
+                          border: OutlineInputBorder(),
+                        ),
+                        keyboardType: TextInputType.number,
+                        validator: (value) {
+                          if (value!.isEmpty) return 'Campo requerido';
+                          if (int.tryParse(value) == null) {
+                            return 'Debe ser un número';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+
+                      TextFormField(
+                        controller: _descripcionController,
+                        decoration: const InputDecoration(
+                          labelText: 'Descripción',
+                          prefixIcon: Icon(Icons.description),
+                          border: OutlineInputBorder(),
+                        ),
+                        maxLines: 3,
+                      ),
+                      const SizedBox(height: 16),
+
+                      TextFormField(
+                        controller: _imagenUrlController,
+                        decoration: const InputDecoration(
+                          labelText: 'URL de imagen (opcional)',
+                          prefixIcon: Icon(Icons.image),
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      SwitchListTile(
+                        title: const Text('Objeto activo'),
+                        subtitle: const Text(
+                            'Desactiva si no quieres que esté disponible'),
+                        value: _activo,
+                        activeColor: const Color(0xFF4FC3C3),
+                        onChanged: (value) {
+                          setState(() => _activo = value);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: _isLoading ? null : () => Navigator.pop(context),
+                    child: const Text('Cancelar'),
+                  ),
+                  const SizedBox(width: 12),
+                  ElevatedButton(
+                    onPressed: _isLoading ? null : _editarObjeto,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.blue,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 12,
+                      ),
+                    ),
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor:
+                                  AlwaysStoppedAnimation<Color>(Colors.white),
+                            ),
+                          )
+                        : const Text('Guardar Cambios'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

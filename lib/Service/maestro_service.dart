@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../config/api_config.dart';
+import 'package:login/config/api_config.dart'; 
 import '../core/errors/exceptions.dart';
 import '../models/maestro_model.dart';
 
@@ -282,49 +282,98 @@ class MaestrosService {
   // ============================================
   // OBJETOS
   // ============================================
-  Future<List<Objeto>> getObjetos(String token, {bool? activo, int? categoriaId}) async {
-    try {
-      Map<String, dynamic> filters = {};
-      if (activo != null) filters['activo'] = activo;
-      if (categoriaId != null) filters['Categoria_Id'] = categoriaId;
+Future<List<Objeto>> getObjetos(String token) async {
+    final url = ApiConfig.getFullUrl(ApiConfig.objetosEndpoint);
 
-      final url = filters.isNotEmpty
-          ? ApiConfig.getUrlWithFilters(ApiConfig.objetosEndpoint, filters)
-          : ApiConfig.getFullUrl(ApiConfig.objetosEndpoint);
-      
-      ApiConfig.logUrl('GET', url);
+    final response = await http.get(
+      Uri.parse(url),
+      headers: ApiConfig.getAuthHeaders(token),
+    ).timeout(ApiConfig.connectionTimeout);
 
-      final response = await http.get(
-        Uri.parse(url),
-        headers: ApiConfig.getAuthHeaders(token),
-      ).timeout(ApiConfig.connectionTimeout);
+    if (response.statusCode == 200) {
+      final List<dynamic> data = json.decode(response.body);
+      return data.map((e) => Objeto.fromJson(e)).toList();
+    } else {
+      throw ApiException(
+        message: 'Error al obtener objetos',
+        statusCode: response.statusCode,
+        data: response.body,
+      );
+    }
+  }
 
-      ApiConfig.logResponse(response.statusCode, response.body);
+  // ✅ Crear un nuevo objeto
+  Future<bool> createObjeto(String token, Map<String, dynamic> data) async {
+    final url = ApiConfig.getFullUrl(ApiConfig.objetosEndpoint);
 
-      if (response.statusCode == 200) {
-        final List<dynamic> data = json.decode(response.body);
-        return data.map((json) => Objeto.fromJson(json)).toList();
-      } else {
-        throw ApiException(
-          message: 'Error al obtener objetos',
-          statusCode: response.statusCode,
-        );
-      }
-    } catch (e) {
-      ApiConfig.logError(e.toString());
-      if (e is ApiException) rethrow;
-      throw NetworkException('Error de conexión: $e');
+    final response = await http.post(
+      Uri.parse(url),
+      headers: ApiConfig.getAuthHeaders(token),
+      body: json.encode(data),
+    );
+
+    if (response.statusCode == 201) {
+      print('✅ Objeto creado correctamente');
+      return true;
+    } else {
+      print('❌ Error al crear objeto: ${response.statusCode}');
+      print(response.body);
+      return false;
+    }
+  }
+
+  // ✅ Actualizar objeto existente
+  Future<Objeto> updateObjeto(String token, int id, Map<String, dynamic> data) async {
+    final url = ApiConfig.getDetailUrl(ApiConfig.objetosEndpoint, id);
+
+    final response = await http.patch(
+      Uri.parse(url),
+      headers: ApiConfig.getAuthHeaders(token),
+      body: json.encode(data),
+    );
+
+    if (response.statusCode == 200) {
+      return Objeto.fromJson(json.decode(response.body));
+    } else {
+      throw ApiException(
+        message: 'Error al actualizar objeto',
+        statusCode: response.statusCode,
+        data: response.body,
+      );
+    }
+  }
+
+  // ✅ Eliminar objeto
+  Future<bool> deleteObjeto(String token, int id) async {
+    final url = ApiConfig.getDetailUrl(ApiConfig.objetosEndpoint, id);
+
+    final response = await http.delete(
+      Uri.parse(url),
+      headers: ApiConfig.getAuthHeaders(token),
+    );
+
+    if (response.statusCode == 204) {
+      print('✅ Objeto eliminado correctamente');
+      return true;
+    } else {
+      print('❌ Error al eliminar objeto: ${response.statusCode}');
+      print(response.body);
+      return false;
     }
   }
 
   // ============================================
   // LABORATORIOS
   // ============================================
-  Future<List<Laboratorio>> getLaboratorios(String token) async {
+    /// Obtener todos los laboratorios
+  Future<List<Laboratorio>> getLaboratorios(String token, {Map<String, dynamic>? filters}) async {
     try {
-      final url = ApiConfig.getFullUrl(ApiConfig.laboratoriosEndpoint);
+      final url = filters != null 
+          ? ApiConfig.getUrlWithFilters(ApiConfig.laboratoriosEndpoint, filters)
+          : ApiConfig.getFullUrl(ApiConfig.laboratoriosEndpoint);
+      
       ApiConfig.logUrl('GET', url);
-
+      
       final response = await http.get(
         Uri.parse(url),
         headers: ApiConfig.getAuthHeaders(token),
@@ -348,11 +397,13 @@ class MaestrosService {
     }
   }
 
+  /// Obtener laboratorio por ID
   Future<Laboratorio> getLaboratorioById(String token, int id) async {
     try {
       final url = ApiConfig.getDetailUrl(ApiConfig.laboratoriosEndpoint, id);
+      
       ApiConfig.logUrl('GET', url);
-
+      
       final response = await http.get(
         Uri.parse(url),
         headers: ApiConfig.getAuthHeaders(token),
@@ -375,9 +426,121 @@ class MaestrosService {
     }
   }
 
+  /// Crear nuevo laboratorio
+  Future<bool> createLaboratorio(String token, Map<String, dynamic> data) async {
+  final url = Uri.parse(ApiConfig.getFullUrl(ApiConfig.laboratoriosEndpoint));
+  
+  final response = await http.post(
+    url,
+    headers: {
+      'Authorization': 'Bearer $token',
+      'Content-Type': 'application/json',
+    },
+    body: jsonEncode(data),
+  );
+
+  if (response.statusCode == 201) {
+    print('✅ Laboratorio creado correctamente');
+    return true;
+  } else {
+    print('❌ Error al crear laboratorio: ${response.statusCode}');
+    print(response.body);
+    return false;
+  }
+}
+
+
+  /// Actualizar laboratorio
+  Future<Laboratorio> updateLaboratorio(String token, int id, Map<String, dynamic> data) async {
+    try {
+      final url = ApiConfig.getDetailUrl(ApiConfig.laboratoriosEndpoint, id);
+      
+      ApiConfig.logUrl('PATCH', url);
+      
+      final response = await http.patch(
+        Uri.parse(url),
+        headers: ApiConfig.getAuthHeaders(token),
+        body: json.encode(data),
+      ).timeout(ApiConfig.connectionTimeout);
+
+      ApiConfig.logResponse(response.statusCode, response.body);
+
+      if (response.statusCode == 200) {
+        return Laboratorio.fromJson(json.decode(response.body));
+      } else {
+        throw ApiException(
+          message: 'Error al actualizar laboratorio',
+          statusCode: response.statusCode,
+          data: response.body,
+        );
+      }
+    } catch (e) {
+      ApiConfig.logError(e.toString());
+      if (e is ApiException) rethrow;
+      throw NetworkException('Error de conexión: $e');
+    }
+  }
+
+  /// Eliminar laboratorio
+  Future<void> deleteLaboratorio(String token, int id) async {
+    try {
+      final url = ApiConfig.getDetailUrl(ApiConfig.laboratoriosEndpoint, id);
+      
+      ApiConfig.logUrl('DELETE', url);
+      
+      final response = await http.delete(
+        Uri.parse(url),
+        headers: ApiConfig.getAuthHeaders(token),
+      ).timeout(ApiConfig.connectionTimeout);
+
+      ApiConfig.logResponse(response.statusCode, response.body);
+
+      if (response.statusCode != 204 && response.statusCode != 200) {
+        throw ApiException(
+          message: 'Error al eliminar laboratorio',
+          statusCode: response.statusCode,
+        );
+      }
+    } catch (e) {
+      ApiConfig.logError(e.toString());
+      if (e is ApiException) rethrow;
+      throw NetworkException('Error de conexión: $e');
+    }
+  }
+
   // ============================================
   // HORARIOS DE LABORATORIO
   // ============================================
+  Future<HorarioLaboratorio> createHorarioLaboratorio(String token, Map<String, dynamic> data) async {
+  try {
+    final url = ApiConfig.getFullUrl(ApiConfig.horariosLaboratorioEndpoint);
+    
+    ApiConfig.logUrl('POST', url);
+    
+    final response = await http.post(
+      Uri.parse(url),
+      headers: ApiConfig.getAuthHeaders(token),
+      body: json.encode(data),
+    ).timeout(ApiConfig.connectionTimeout);
+
+    ApiConfig.logResponse(response.statusCode, response.body);
+
+    if (response.statusCode == 201) {
+      return HorarioLaboratorio.fromJson(json.decode(response.body));
+    } else {
+      throw ApiException(
+        message: 'Error al crear horario de laboratorio',
+        statusCode: response.statusCode,
+        data: response.body,
+      );
+    }
+  } catch (e) {
+    ApiConfig.logError(e.toString());
+    if (e is ApiException) rethrow;
+    throw NetworkException('Error de conexión: $e');
+  }
+}
+
   Future<List<HorarioLaboratorio>> getHorariosLaboratorio(String token, {int? laboratorioId}) async {
     try {
       final url = laboratorioId != null

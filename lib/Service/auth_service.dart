@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/foundation.dart';
 import '../config/api_config.dart';
 import '../core/errors/exceptions.dart';
 import '../models/auth_model.dart';
@@ -79,10 +80,39 @@ class AuthService {
           )
           .timeout(ApiConfig.connectionTimeout);
 
+      debugPrint('🌐 ========================================');
+      debugPrint('🌐 RESPUESTA /me/');
+      debugPrint('🌐 Status: ${response.statusCode}');
+      debugPrint('🌐 Body: ${response.body}');
+      debugPrint('🌐 ========================================');
+
       ApiConfig.logResponse(response.statusCode, response.body);
 
       if (response.statusCode == 200) {
-        return Usuario.fromJson(json.decode(response.body));
+        final data = json.decode(response.body);
+        
+        debugPrint('🔍 ========================================');
+        debugPrint('🔍 DATOS PARSEADOS DE /me/:');
+        debugPrint('🔍 id: ${data['id']}');
+        debugPrint('🔍 username: ${data['username']}');
+        debugPrint('🔍 rol_id: ${data['rol_id']} (${data['rol_id'].runtimeType})');
+        debugPrint('🔍 rol_nombre: ${data['rol_nombre']}');
+        debugPrint('🔍 is_admin: ${data['is_admin']} (${data['is_admin'].runtimeType})');
+        debugPrint('🔍 ========================================');
+        
+        final usuario = Usuario.fromJson(data);
+        
+        debugPrint('✅ ========================================');
+        debugPrint('✅ USUARIO CREADO:');
+        debugPrint('✅ username: ${usuario.username}');
+        debugPrint('✅ rolId: ${usuario.rolId}');
+        debugPrint('✅ rolNombre: ${usuario.rolNombre}');
+        debugPrint('✅ isAdmin: ${usuario.isAdmin}');
+        debugPrint('✅ esAdmin (getter): ${usuario.esAdmin}');
+        debugPrint('✅ rolDisplay: ${usuario.rolDisplay}');
+        debugPrint('✅ ========================================');
+        
+        return usuario;
       } else {
         throw ApiException(
           message: 'Error al obtener datos del usuario',
@@ -90,6 +120,7 @@ class AuthService {
         );
       }
     } catch (e) {
+      debugPrint('❌ ERROR en getMe: $e');
       ApiConfig.logError(e.toString());
       if (e is ApiException) rethrow;
       throw NetworkException('Error de conexión: $e');
@@ -104,11 +135,17 @@ class AuthService {
       final url = ApiConfig.getFullUrl(ApiConfig.authMeEndpoint);
       ApiConfig.logUrl('PATCH', url);
 
+      // 🔥 NO es necesario mapear campos aquí porque /me/ 
+      // es del propio usuario, no se cambian roles
+      final requestData = request.toJson();
+
+      debugPrint('🔥 Actualizando perfil propio: ${json.encode(requestData)}');
+
       final response = await http
           .patch(
             Uri.parse(url),
             headers: ApiConfig.getAuthHeaders(token),
-            body: json.encode(request.toJson()),
+            body: json.encode(requestData),
           )
           .timeout(ApiConfig.connectionTimeout);
 
@@ -121,6 +158,7 @@ class AuthService {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(_userDataKey, json.encode(usuario.toJson()));
         
+        debugPrint('✅ Perfil actualizado exitosamente');
         return usuario;
       } else {
         final errorData = json.decode(response.body);
@@ -131,6 +169,7 @@ class AuthService {
         );
       }
     } catch (e) {
+      debugPrint('❌ Error en updateMe: $e');
       ApiConfig.logError(e.toString());
       if (e is ApiException) rethrow;
       throw NetworkException('Error de conexión: $e');
@@ -183,6 +222,7 @@ class AuthService {
       await prefs.remove(_accessTokenKey);
       await prefs.remove(_refreshTokenKey);
       await prefs.remove(_userDataKey);
+      debugPrint('✅ Sesión cerrada correctamente');
     } catch (e) {
       ApiConfig.logError('Error al cerrar sesión: $e');
     }
@@ -235,6 +275,7 @@ class AuthService {
       await prefs.setString(_accessTokenKey, sessionData.accessToken);
       await prefs.setString(_refreshTokenKey, sessionData.refreshToken);
       await prefs.setString(_userDataKey, json.encode(sessionData.usuario.toJson()));
+      debugPrint('✅ Sesión guardada correctamente');
     } catch (e) {
       ApiConfig.logError('Error al guardar sesión: $e');
     }

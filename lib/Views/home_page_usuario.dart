@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '/Views/reservas_page.dart';
-import '/Views/configuracion_pages.dart';
-import '/Providers/auth_provider.dart';
-import '/models/usuario_model.dart';
-import '/models/reservas_model.dart';
-import '/models/maestro_model.dart';
-import '/service/maestro_service.dart';
-import '/service/reservas_service.dart';
+import 'package:login/Views/reservas_page.dart';
+import 'package:login/Views/configuracion_pages.dart';
+import 'package:login/Providers/auth_provider.dart';
+import 'package:login/models/usuario_model.dart';
+import 'package:login/models/reservas_model.dart';
+import 'package:login/models/maestro_model.dart';
+import 'package:login/Service/maestro_service.dart';
+import 'package:login/Service/reservas_service.dart';
 
 class HomeUsuariosPage extends StatefulWidget {
   const HomeUsuariosPage({Key? key}) : super(key: key);
@@ -21,110 +21,134 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
   final MaestrosService _maestroService = MaestrosService();
   final ReservasService _reservasService = ReservasService();
 
-  // Datos del estudiante (vendrán de AuthProvider)
   Usuario? usuario;
   
-  // Datos dinámicos de la API
   List<Solicitud> activeReservations = [];
   List<Laboratorio> availableLabs = [];
   
-  // Estados de carga
   bool isLoadingReservations = true;
   bool isLoadingLabs = true;
-
-  late final List<Widget> _pages;
+  String? errorMessage;
 
   @override
   void initState() {
     super.initState();
-    _pages = [
-      _buildDashboardContent(),
-      const ReservasPage(),
-      const ReservasPage(), // Aquí podrías poner una página específica para nueva reserva
-      const ConfiguracionPage(),
-    ];
+    print('📌 HomeUsuariosPage initState - Inicializando...');
     
-    // Cargar datos al iniciar
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      print('📌 PostFrame callback - Cargando datos...');
       _loadUserData();
-      _loadReservations();
-      _loadLabs();
+      _loadDashboardData();
     });
   }
 
-  // Cargar información del usuario desde AuthProvider
   void _loadUserData() {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    print('👤 _loadUserData - usuario obtenido: ${authProvider.usuario?.nombreCompleto}');
     setState(() {
       usuario = authProvider.usuario;
     });
   }
 
-  // Cargar reservas activas del usuario
-  Future<void> _loadReservations() async {
-    try {
-      final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      final token = authProvider.accessToken;
-      
-      if (token == null || usuario == null) {
-        setState(() => isLoadingReservations = false);
-        return;
-      }
-
-      // Usar el servicio de reservas
-      final solicitudes = await _reservasService.getSolicitudesActivas(token, usuario!.id);
-      
-      setState(() {
-        activeReservations = solicitudes;
-        isLoadingReservations = false;
-      });
-    } catch (e) {
-      print('Error cargando reservas: $e');
-      setState(() => isLoadingReservations = false);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error al cargar reservas: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
-
-  // Cargar laboratorios disponibles
-  Future<void> _loadLabs() async {
-    try {
-      final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      final token = authProvider.accessToken;
-      
-      if (token == null) {
-        setState(() => isLoadingLabs = false);
-        return;
-      }
-
-      final labs = await _maestroService.getLaboratorios(token);
-      setState(() {
-        availableLabs = labs;
-        isLoadingLabs = false;
-      });
-    } catch (e) {
-      print('Error cargando laboratorios: $e');
-      setState(() => isLoadingLabs = false);
-    }
-  }
-
-  // Función para recargar todos los datos
-  Future<void> _refreshData() async {
+  Future<void> _loadDashboardData() async {
+    print('🔄 _loadDashboardData INICIADO');
     setState(() {
       isLoadingReservations = true;
       isLoadingLabs = true;
+      errorMessage = null;
     });
-    
-    await Future.wait([
-      _loadReservations(),
-      _loadLabs(),
-    ]);
+    print('🔄 Estados de carga inicializados: isLoadingReservations=true, isLoadingLabs=true');
+
+    try {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final token = authProvider.accessToken;
+      final isAdmin = authProvider.isAdmin;
+
+      print('🔐 Token: ${token?.substring(0, 20)}..., isAdmin: $isAdmin');
+
+      if (token == null || usuario == null) {
+        print('❌ Token nulo o usuario nulo');
+        setState(() {
+          errorMessage = 'No hay sesión activa';
+          isLoadingReservations = false;
+          isLoadingLabs = false;
+        });
+        return;
+      }
+
+      if (isAdmin) {
+        print('⛔ Usuario es admin, no puede acceder a esta vista');
+        setState(() {
+          errorMessage = 'Esta vista es solo para usuarios normales. Por favor, use el panel de administración.';
+          isLoadingReservations = false;
+          isLoadingLabs = false;
+        });
+        return;
+      }
+
+      print('👤 Cargando datos para usuario: ${usuario!.nombreCompleto} (ID: ${usuario!.id})');
+      // Solo usuarios normales: cargar reservas propias y laboratorios
+      final results = await Future.wait([
+        _reservasService.getSolicitudesByUsuario(token, usuario!.id),
+        _maestroService.getLaboratorios(token),
+      ]);
+
+      final solicitudes = results[0] as List<Solicitud>;
+      final labs = results[1] as List<Laboratorio>;
+
+      print('📊 Datos recibidos - Solicitudes: ${solicitudes.length}, Labs: ${labs.length}');
+
+      // Filtrar solo activas (pendientes o aprobadas)
+      final activas = solicitudes.where((s) {
+        final estadoId = s.estadoId ?? s.estado?.estadoId;
+        return estadoId == 1 || estadoId == 2; // Pendiente o Aprobada
+      }).toList();
+
+      print('🔍 Solicitudes activas (estado 1 o 2): ${activas.length}');
+
+      // Ordenar por fecha (más recientes primero)
+      activas.sort((a, b) => b.fechaSolicitud.compareTo(a.fechaSolicitud));
+
+      if (mounted) {
+        print('✅ Actualizando UI - Reservas: ${activas.length}, Labs: ${labs.length}');
+        setState(() {
+          activeReservations = activas;
+          availableLabs = labs;
+          isLoadingReservations = false;
+          isLoadingLabs = false;
+        });
+        print('✅ setState ejecutado exitosamente');
+        print('✅ Estado actual: isLoadingReservations=${isLoadingReservations}, isLoadingLabs=${isLoadingLabs}');
+      } else {
+        print('⚠️ Widget no está mounted al intentar actualizar UI');
+      }
+    } catch (e) {
+      print('❌ ERROR CRÍTICO cargando dashboard usuario: $e');
+      print('❌ Tipo de error: ${e.runtimeType}');
+      print('❌ Stack trace:\n${StackTrace.current}');
+      if (mounted) {
+        setState(() {
+          errorMessage = 'Error al cargar datos: ${e.toString()}';
+          isLoadingReservations = false;
+          isLoadingLabs = false;
+        });
+        print('✅ Error mostrado en UI');
+      }
+    }
+    print('🔄 _loadDashboardData FINALIZADO');
+  }
+
+  Future<void> _refreshData() async {
+    await _loadDashboardData();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Datos actualizados correctamente'),
+          backgroundColor: Colors.green,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
   }
 
   @override
@@ -153,7 +177,11 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
       color: Colors.grey[100],
       child: IndexedStack(
         index: _selectedIndex,
-        children: _pages,
+        children: [
+          _buildDashboardContent(),
+          const ReservasPage(),
+          const ConfiguracionPage(),
+        ],
       ),
     );
   }
@@ -166,46 +194,25 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
         children: [
           Container(
             padding: const EdgeInsets.all(24),
-            child: Column(
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF4FC3C3),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.science,
-                        color: Colors.white,
-                        size: 32,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'AccesLab',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Text(
-                            'Portal Estudiantes',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF4FC3C3),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.science, color: Colors.white, size: 32),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('AccesLab', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+                      Text('Portal Estudiantes', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -218,9 +225,8 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
               children: [
                 _buildMenuItem(0, Icons.home, 'Inicio'),
                 _buildMenuItem(1, Icons.book_online, 'Mis Reservas'),
-                _buildMenuItem(2, Icons.add_circle_outline, 'Nueva Reserva'),
                 const SizedBox(height: 20),
-                _buildMenuItem(3, Icons.person, 'Mi Perfil'),
+                _buildMenuItem(2, Icons.person, 'Mi Perfil'),
               ],
             ),
           ),
@@ -244,11 +250,7 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
                       Expanded(
                         child: Text(
                           usuario?.campus ?? 'Sede Villavicencio',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                          ),
+                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500),
                         ),
                       ),
                     ],
@@ -262,11 +264,7 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
                     Expanded(
                       child: Text(
                         'Universidad\nCooperativa\nde Colombia',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 9,
-                          height: 1.2,
-                        ),
+                        style: TextStyle(color: Colors.white70, fontSize: 9, height: 1.2),
                       ),
                     ),
                   ],
@@ -287,16 +285,10 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
       decoration: BoxDecoration(
         color: isSelected ? const Color(0xFF4FC3C3).withOpacity(0.15) : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
-        border: isSelected
-            ? Border.all(color: const Color(0xFF4FC3C3), width: 1)
-            : null,
+        border: isSelected ? Border.all(color: const Color(0xFF4FC3C3), width: 1) : null,
       ),
       child: ListTile(
-        leading: Icon(
-          icon,
-          color: isSelected ? const Color(0xFF4FC3C3) : Colors.white70,
-          size: 22,
-        ),
+        leading: Icon(icon, color: isSelected ? const Color(0xFF4FC3C3) : Colors.white70, size: 22),
         title: Text(
           title,
           style: TextStyle(
@@ -305,11 +297,7 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
           ),
         ),
-        onTap: () {
-          setState(() {
-            _selectedIndex = index;
-          });
-        },
+        onTap: () => setState(() => _selectedIndex = index),
         dense: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       ),
@@ -318,21 +306,14 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
 
   Widget _buildHeader() {
     final String studentName = usuario?.nombreCompleto ?? 'Cargando...';
-    final String studentCode = usuario?.username ?? '';
-    final String studentProgram = usuario?.programas?.isNotEmpty == true 
-        ? usuario!.programas!.first.nombrePrograma
-        : 'Sin programa asignado';
+    final String userRole = usuario?.rolDisplay ?? 'Usuario';
 
     return Container(
       height: 80,
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
+          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 2)),
         ],
       ),
       padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -348,11 +329,7 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
             child: Center(
               child: Text(
                 usuario?.iniciales ?? 'U',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
               ),
             ),
           ),
@@ -363,52 +340,32 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Bienvenido,',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.black54,
-                  ),
-                ),
+                const Text('Bienvenido,', style: TextStyle(fontSize: 12, color: Colors.black54)),
                 Row(
                   children: [
                     Flexible(
                       child: Text(
                         studentName,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF2C3E50),
-                        ),
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2C3E50)),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
                         color: const Color(0xFF4FC3C3).withOpacity(0.15),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         children: [
-                          const Icon(
-                            Icons.badge,
+                          Icon(
+                            usuario?.esAdmin == true ? Icons.admin_panel_settings : Icons.badge,
                             size: 14,
-                            color: Color(0xFF2C3E50),
+                            color: const Color(0xFF2C3E50),
                           ),
                           const SizedBox(width: 4),
-                          Text(
-                            studentCode,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF2C3E50),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                          Text(userRole, style: const TextStyle(fontSize: 11, color: Color(0xFF2C3E50), fontWeight: FontWeight.w600)),
                         ],
                       ),
                     ),
@@ -425,9 +382,7 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
           ),
           IconButton(
             icon: const Icon(Icons.settings, color: Color(0xFF2C3E50)),
-            onPressed: () {
-              setState(() => _selectedIndex = 3);
-            },
+            onPressed: () => setState(() => _selectedIndex = 2),
           ),
           const SizedBox(width: 12),
           IconButton(
@@ -439,19 +394,13 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
                   title: const Text('Cerrar sesión'),
                   content: const Text('¿Estás seguro de que quieres cerrar sesión?'),
                   actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Cancelar'),
-                    ),
+                    TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
                     TextButton(
                       onPressed: () {
                         Provider.of<AuthProvider>(context, listen: false).logout();
-                        Navigator.of(context).pushNamedAndRemoveUntil(
-                          '/login',
-                          (route) => false,
-                        );
+                        Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
                       },
-                      child: const Text('Cerrar sesión'),
+                      child: const Text('Cerrar sesión', style: TextStyle(color: Colors.red)),
                     ),
                   ],
                 ),
@@ -464,6 +413,31 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
   }
 
   Widget _buildDashboardContent() {
+    if (errorMessage != null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
+            const SizedBox(height: 16),
+            Text('Error al cargar datos', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.grey[800])),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 40),
+              child: Text(errorMessage!, style: TextStyle(fontSize: 14, color: Colors.grey[600]), textAlign: TextAlign.center),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed: _refreshData,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Reintentar'),
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF4FC3C3)),
+            ),
+          ],
+        ),
+      );
+    }
+
     return RefreshIndicator(
       onRefresh: _refreshData,
       child: SingleChildScrollView(
@@ -508,11 +482,7 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
         ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
-          ),
+          BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 15, offset: const Offset(0, 5)),
         ],
       ),
       child: Row(
@@ -527,11 +497,7 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
             child: Center(
               child: Text(
                 usuario?.iniciales ?? 'U',
-                style: const TextStyle(
-                  color: Color(0xFF2C3E50),
-                  fontSize: 36,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: const TextStyle(color: Color(0xFF2C3E50), fontSize: 36, fontWeight: FontWeight.bold),
               ),
             ),
           ),
@@ -540,28 +506,13 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  studentName,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                Text(studentName, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
                 Row(
                   children: [
                     const Icon(Icons.school, color: Colors.white70, size: 16),
                     const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        studentProgram,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
+                    Expanded(child: Text(studentProgram, style: const TextStyle(color: Colors.white70, fontSize: 14))),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -569,13 +520,7 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
                   children: [
                     const Icon(Icons.location_on, color: Colors.white70, size: 16),
                     const SizedBox(width: 8),
-                    Text(
-                      campus,
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 14,
-                      ),
-                    ),
+                    Text(campus, style: const TextStyle(color: Colors.white70, fontSize: 14)),
                   ],
                 ),
               ],
@@ -591,11 +536,11 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
       children: [
         Expanded(
           child: _buildActionCard(
-            'Nueva Reserva',
-            'Solicita un laboratorio',
-            Icons.add_circle_outline,
+            'Mis Reservas',
+            'Ver todas mis reservas',
+            Icons.book_online,
             const Color(0xFF4FC3C3),
-            () => setState(() => _selectedIndex = 2),
+            () => setState(() => _selectedIndex = 1),
           ),
         ),
         const SizedBox(width: 16),
@@ -605,7 +550,7 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
             'Actualiza tu información',
             Icons.person,
             const Color(0xFF5DADE2),
-            () => setState(() => _selectedIndex = 3),
+            () => setState(() => _selectedIndex = 2),
           ),
         ),
       ],
@@ -620,42 +565,20 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 2))],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
+              decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(10)),
               child: Icon(icon, color: color, size: 32),
             ),
             const SizedBox(height: 16),
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF2C3E50),
-              ),
-            ),
+            Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2C3E50))),
             const SizedBox(height: 4),
-            Text(
-              subtitle,
-              style: TextStyle(
-                fontSize: 13,
-                color: Colors.grey[600],
-              ),
-            ),
+            Text(subtitle, style: TextStyle(fontSize: 13, color: Colors.grey[600])),
           ],
         ),
       ),
@@ -667,46 +590,34 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
       children: [
         Icon(icon, color: const Color(0xFF2C3E50), size: 24),
         const SizedBox(width: 12),
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF2C3E50),
-          ),
-        ),
+        Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF2C3E50))),
       ],
     );
   }
 
   Widget _buildActiveReservations() {
     if (isLoadingReservations) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(40),
-          child: CircularProgressIndicator(),
-        ),
+      return Container(
+        height: 200,
+        child: const Center(child: CircularProgressIndicator()),
       );
     }
 
     if (activeReservations.isEmpty) {
       return Container(
         padding: const EdgeInsets.all(40),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-        ),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
         child: Center(
           child: Column(
             children: [
               Icon(Icons.event_busy, size: 64, color: Colors.grey[400]),
               const SizedBox(height: 16),
-              Text(
-                'No tienes reservas activas',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.grey[600],
-                ),
+              Text('No tienes reservas activas', style: TextStyle(fontSize: 16, color: Colors.grey[600])),
+              const SizedBox(height: 8),
+              TextButton.icon(
+                onPressed: () => setState(() => _selectedIndex = 1),
+                icon: const Icon(Icons.add),
+                label: const Text('Crear nueva reserva'),
               ),
             ],
           ),
@@ -716,7 +627,6 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
 
     return Column(
       children: activeReservations.map((solicitud) {
-        // Determinar color del estado usando estadoId (puede ser del objeto o directo)
         Color statusColor;
         String statusText;
         
@@ -730,23 +640,12 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
             statusColor = Colors.green;
             statusText = 'Aprobada';
             break;
-          case 3:
-            statusColor = Colors.red;
-            statusText = 'Rechazada';
-            break;
           default:
             statusColor = Colors.grey;
             statusText = 'Desconocido';
         }
 
-        // Formatear fechas
-        final fechaStr = solicitud.fechaSolicitud.toString().split(' ')[0];
-        final horaInicioStr = solicitud.horaInicio != null 
-            ? '${solicitud.horaInicio!.hour.toString().padLeft(2, '0')}:${solicitud.horaInicio!.minute.toString().padLeft(2, '0')}'
-            : '--:--';
-        final horaFinStr = solicitud.horaFin != null 
-            ? '${solicitud.horaFin!.hour.toString().padLeft(2, '0')}:${solicitud.horaFin!.minute.toString().padLeft(2, '0')}'
-            : '--:--';
+        final fechaStr = '${solicitud.fechaSolicitud.day}/${solicitud.fechaSolicitud.month}/${solicitud.fechaSolicitud.year}';
 
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
@@ -754,79 +653,33 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 10,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 2))],
           ),
           child: Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF4FC3C3).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.science,
-                  color: Color(0xFF4FC3C3),
-                  size: 28,
-                ),
+                decoration: BoxDecoration(color: const Color(0xFF4FC3C3).withOpacity(0.1), borderRadius: BorderRadius.circular(10)),
+                child: const Icon(Icons.science, color: Color(0xFF4FC3C3), size: 28),
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      solicitud.laboratorioNombre,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF2C3E50),
-                      ),
-                    ),
+                    Text(solicitud.laboratorioNombre, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF2C3E50))),
                     const SizedBox(height: 4),
-                    Text(
-                      solicitud.asignatura,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey[600],
-                      ),
-                    ),
+                    Text(solicitud.asignatura, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        Icon(
-                          Icons.calendar_today,
-                          size: 14,
-                          color: Colors.grey[600],
-                        ),
+                        Icon(Icons.calendar_today, size: 14, color: Colors.grey[600]),
                         const SizedBox(width: 6),
-                        Text(
-                          fechaStr,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey[600],
-                          ),
-                        ),
+                        Text(fechaStr, style: TextStyle(fontSize: 13, color: Colors.grey[600])),
                         const SizedBox(width: 16),
-                        Icon(
-                          Icons.access_time,
-                          size: 14,
-                          color: Colors.grey[600],
-                        ),
+                        Icon(Icons.people, size: 14, color: Colors.grey[600]),
                         const SizedBox(width: 6),
-                        Text(
-                          '$horaInicioStr - $horaFinStr',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey[600],
-                          ),
-                        ),
+                        Text('${solicitud.nAsistentes} personas', style: TextStyle(fontSize: 13, color: Colors.grey[600])),
                       ],
                     ),
                   ],
@@ -834,22 +687,9 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
               ),
               const SizedBox(width: 16),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  statusText,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: statusColor,
-                  ),
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                decoration: BoxDecoration(color: statusColor.withOpacity(0.1), borderRadius: BorderRadius.circular(20)),
+                child: Text(statusText, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: statusColor)),
               ),
             ],
           ),
@@ -860,33 +700,22 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
 
   Widget _buildAvailableLabs() {
     if (isLoadingLabs) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(40),
-          child: CircularProgressIndicator(),
-        ),
+      return Container(
+        height: 200,
+        child: const Center(child: CircularProgressIndicator()),
       );
     }
 
     if (availableLabs.isEmpty) {
       return Container(
         padding: const EdgeInsets.all(40),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-        ),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
         child: Center(
           child: Column(
             children: [
               Icon(Icons.domain_disabled, size: 64, color: Colors.grey[400]),
               const SizedBox(height: 16),
-              Text(
-                'No hay laboratorios disponibles',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.grey[600],
-                ),
-              ),
+              Text('No hay laboratorios disponibles', style: TextStyle(fontSize: 16, color: Colors.grey[600])),
             ],
           ),
         ),
@@ -897,58 +726,24 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 2))],
       ),
       child: Column(
-        children: availableLabs.map((lab) {
-          // Por defecto, todos los laboratorios están disponibles si no hay campo "activo"
-          final bool isAvailable = true;
-          
-          return ListTile(
-            leading: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: isAvailable 
-                    ? const Color(0xFF4FC3C3).withOpacity(0.1)
-                    : Colors.grey.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(8),
+        children: availableLabs.take(5).map((lab) {
+          return Container(
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Colors.grey[200]!))),
+            child: ListTile(
+              leading: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(color: const Color(0xFF4FC3C3).withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+                child: const Icon(Icons.domain, color: Color(0xFF4FC3C3)),
               ),
-              child: Icon(
-                Icons.domain,
-                color: isAvailable 
-                    ? const Color(0xFF4FC3C3)
-                    : Colors.grey,
-              ),
-            ),
-            title: Text(
-              lab.nombreLaboratorio,
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF2C3E50),
-              ),
-            ),
-            subtitle: Text('Capacidad: ${lab.capacidad} personas • ${lab.ubicacion}'),
-            trailing: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: isAvailable 
-                    ? Colors.green.withOpacity(0.1)
-                    : Colors.red.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                isAvailable ? 'Disponible' : 'No disponible',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: isAvailable ? Colors.green : Colors.red,
-                ),
+              title: Text(lab.nombreLaboratorio, style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF2C3E50))),
+              subtitle: Text('Capacidad: ${lab.capacidad} personas • ${lab.ubicacion}', style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+              trailing: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(color: Colors.green.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+                child: const Text('Disponible', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.green)),
               ),
             ),
           );
@@ -963,24 +758,9 @@ class _HomeUsuariosPageState extends State<HomeUsuariosPage> {
         children: [
           const Divider(),
           const SizedBox(height: 16),
-          Text(
-            '© 2025 AccesLab — Universidad Cooperativa de Colombia',
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey[600],
-            ),
-            textAlign: TextAlign.center,
-          ),
+          Text('© 2025 AccesLab — Universidad Cooperativa de Colombia', style: TextStyle(fontSize: 12, color: Colors.grey[600]), textAlign: TextAlign.center),
           const SizedBox(height: 4),
-          Text(
-            '"Automatizando la gestión, simplificando la ciencia."',
-            style: TextStyle(
-              fontSize: 11,
-              color: Colors.grey[500],
-              fontStyle: FontStyle.italic,
-            ),
-            textAlign: TextAlign.center,
-          ),
+          Text('"Automatizando la gestión, simplificando la ciencia."', style: TextStyle(fontSize: 11, color: Colors.grey[500], fontStyle: FontStyle.italic), textAlign: TextAlign.center),
         ],
       ),
     );

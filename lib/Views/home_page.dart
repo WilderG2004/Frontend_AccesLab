@@ -1,66 +1,205 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:login/Views/reportes_pages.dart';
 import 'package:login/Views/usuarios_page.dart';
 import 'package:login/Views/reservas_page.dart';
 import 'package:login/Views/laboratorios_page.dart';
 import 'package:login/Views/objetos_page.dart';
 import 'package:login/Views/configuracion_pages.dart';
-import 'package:login/Views/login_page.dart';
+import 'package:login/Providers/auth_provider.dart';
+import 'package:login/models/usuario_model.dart';
+import 'package:login/models/reservas_model.dart';
+import 'package:login/models/maestro_model.dart';
+import 'package:login/service/maestro_service.dart';
+import 'package:login/service/reservas_service.dart';
 
-void main() {
-  runApp(const AccesLabApp());
-}
-
-class AccesLabApp extends StatelessWidget {
-  const AccesLabApp({Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'AccesLab - UCC',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        primaryColor: const Color(0xFF2C3E50),
-        fontFamily: 'Roboto',
-      ),
-      home: const DashboardPage(),
-    );
-  }
-}
-
-class DashboardPage extends StatefulWidget {
-  const DashboardPage({Key? key}) : super(key: key);
+class HomePage extends StatefulWidget {
+  const HomePage({Key? key}) : super(key: key);
 
   @override
-  State<DashboardPage> createState() => _DashboardPageState();
+  State<HomePage> createState() => _HomePageState();
 }
 
-class _DashboardPageState extends State<DashboardPage> {
+class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
+  final MaestrosService _maestroService = MaestrosService();
+  final ReservasService _reservasService = ReservasService();
+
+  Usuario? usuario;
   
-  // Simular datos del usuario (vendrían de tu API Django)
-  final String userName = "Kate Mendoza";
-  final String userRole = "Solicitante";
-  final String userProgram = "Ingeniería de Sistemas";
+  int totalSolicitudesPendientes = 0;
+  int totalSolicitudesAprobadas = 0;
+  int totalSolicitudesRechazadas = 0;
+  int totalLaboratorios = 0;
+  int totalObjetos = 0;
   
+  List<Solicitud> recentRequests = [];
+  List<Solicitud> pendingRequests = [];
+  
+  bool isLoadingStats = true;
+  bool isLoadingRequests = true;
+  String? errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future.delayed(Duration.zero, () {
+        if (mounted) {
+          _loadUserData();
+          _loadDashboardData();
+        }
+      });
+    });
+  }
+
+  void _loadUserData() {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    if (mounted) {
+      setState(() {
+        usuario = authProvider.usuario;
+      });
+      print('✅ Usuario cargado: ${usuario?.nombreCompleto}');
+    }
+  }
+
+  Future<void> _loadDashboardData() async {
+    print('🔄 Iniciando carga de datos del dashboard...');
+    
+    if (!mounted) return;
+    
+    setState(() {
+      isLoadingStats = true;
+      isLoadingRequests = true;
+      errorMessage = null;
+    });
+
+    try {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final token = authProvider.accessToken;
+      
+      print('🔑 Token: ${token != null ? "Presente" : "Ausente"}');
+      
+      if (token == null) {
+        throw Exception('No hay token de autenticación');
+      }
+
+      print('📡 Cargando solicitudes...');
+      final allSolicitudes = await _reservasService.getSolicitudes(token);
+      print('✅ Solicitudes cargadas: ${allSolicitudes.length}');
+
+      print('📡 Cargando laboratorios...');
+      final labs = await _maestroService.getLaboratorios(token);
+      print('✅ Laboratorios cargados: ${labs.length}');
+
+      print('📡 Cargando objetos...');
+      final objetos = await _maestroService.getObjetos(token);
+      print('✅ Objetos cargados: ${objetos.length}');
+
+      allSolicitudes.sort((a, b) => b.fechaSolicitud.compareTo(a.fechaSolicitud));
+
+      final pending = allSolicitudes.where((s) {
+        final estadoId = s.estadoId ?? s.estado?.estadoId;
+        return estadoId == 1;
+      }).toList();
+
+      print('📊 Estadísticas calculadas:');
+      print('   - Pendientes: ${pending.length}');
+      print('   - Aprobadas: ${allSolicitudes.where((s) => (s.estadoId ?? s.estado?.estadoId) == 2).length}');
+      print('   - Rechazadas: ${allSolicitudes.where((s) => (s.estadoId ?? s.estado?.estadoId) == 3).length}');
+
+      if (mounted) {
+        setState(() {
+          totalSolicitudesPendientes = pending.length;
+          totalSolicitudesAprobadas = allSolicitudes.where((s) {
+            final estadoId = s.estadoId ?? s.estado?.estadoId;
+            return estadoId == 2;
+          }).length;
+          totalSolicitudesRechazadas = allSolicitudes.where((s) {
+            final estadoId = s.estadoId ?? s.estado?.estadoId;
+            return estadoId == 3;
+          }).length;
+          totalLaboratorios = labs.length;
+          totalObjetos = objetos.length;
+
+          pendingRequests = pending.take(5).toList();
+          recentRequests = allSolicitudes.take(10).toList();
+
+          isLoadingStats = false;
+          isLoadingRequests = false;
+          errorMessage = null;
+        });
+        print('✅ Dashboard cargado exitosamente');
+      }
+    } catch (e, stackTrace) {
+      print('❌ ERROR al cargar dashboard: $e');
+      print('📜 Stack trace: $stackTrace');
+      
+      if (mounted) {
+        setState(() {
+          errorMessage = e.toString();
+          isLoadingStats = false;
+          isLoadingRequests = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _refreshData() async {
+    await _loadDashboardData();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Datos actualizados correctamente'),
+          backgroundColor: Colors.green,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  Widget _getCurrentPage() {
+    switch (_selectedIndex) {
+      case 0:
+        return _buildDashboardContent();
+      case 1:
+        return const ReservasPage();
+      case 2:
+        return const LaboratoriosPage();
+      case 3:
+        return const ObjetosPage();
+      case 4:
+        return const UsuariosPage();
+      case 5:
+        return const ReportesPage();
+      case 6:
+        return const ConfiguracionPage();
+      default:
+        return _buildDashboardContent();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Row(
         children: [
-          // SIDEBAR
           _buildSidebar(),
-          
-          // CONTENIDO PRINCIPAL
           Expanded(
             child: Column(
               children: [
-                // HEADER
                 _buildHeader(),
-                
-                // CONTENIDO DINÁMICO
                 Expanded(
-                  child: _buildMainContent(),
+                  // ✅ CAMBIO CRÍTICO: Envolver con Consumer para propagar el Provider
+                  child: Consumer<AuthProvider>(
+                    builder: (context, authProvider, child) {
+                      return Container(
+                        color: Colors.grey[100],
+                        child: _getCurrentPage(),
+                      );
+                    },
+                  ),
                 ),
               ],
             ),
@@ -70,63 +209,39 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  // SIDEBAR DE NAVEGACIÓN
   Widget _buildSidebar() {
     return Container(
       width: 260,
       color: const Color(0xFF2C3E50),
       child: Column(
         children: [
-          // Logo AccesLab
           Container(
             padding: const EdgeInsets.all(24),
-            child: Column(
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF4FC3C3),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.science,
-                        color: Colors.white,
-                        size: 32,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'AccesLab',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Text(
-                            'Gestión inteligente',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF4FC3C3),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.science, color: Colors.white, size: 32),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('AccesLab', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+                      Text('Panel Administrativo', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
           const Divider(color: Colors.white24, height: 1),
           
-          // Menú de navegación
           Expanded(
             child: ListView(
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -143,25 +258,40 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
           ),
           
-          // Footer del sidebar
           Container(
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
                 const Divider(color: Colors.white24, height: 1),
                 const SizedBox(height: 12),
-                Row(
-                  children: const [
-                    Icon(Icons.domain, color: Colors.white70, size: 20),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.admin_panel_settings, color: Colors.white70, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          usuario?.rolDisplay ?? 'Administrador',
+                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Row(
+                  children: [
+                    Icon(Icons.domain, color: Colors.white70, size: 18),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Universidad\nCooperativa\nde Colombia',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 9,
-                          height: 1.2,
-                        ),
+                        style: TextStyle(color: Colors.white70, fontSize: 9, height: 1.2),
                       ),
                     ),
                   ],
@@ -182,16 +312,10 @@ class _DashboardPageState extends State<DashboardPage> {
       decoration: BoxDecoration(
         color: isSelected ? const Color(0xFF4FC3C3).withOpacity(0.15) : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
-        border: isSelected
-            ? Border.all(color: const Color(0xFF4FC3C3), width: 1)
-            : null,
+        border: isSelected ? Border.all(color: const Color(0xFF4FC3C3), width: 1) : null,
       ),
       child: ListTile(
-        leading: Icon(
-          icon,
-          color: isSelected ? const Color(0xFF4FC3C3) : Colors.white70,
-          size: 22,
-        ),
+        leading: Icon(icon, color: isSelected ? const Color(0xFF4FC3C3) : Colors.white70, size: 22),
         title: Text(
           title,
           style: TextStyle(
@@ -200,106 +324,72 @@ class _DashboardPageState extends State<DashboardPage> {
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
           ),
         ),
-        onTap: () {
-          setState(() {
-            _selectedIndex = index;
-          });
-
-          if (index == 1) { // Navegar a Reservas
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const ReservasPage()),
-            );
-          } else if (index == 2) { // Navegar a Laboratorios
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const LaboratoriosPage()),
-            );
-          } else if (index == 3) { // Navegar a Objetos
-            Navigator.push(
-              context, 
-              MaterialPageRoute(builder: (context) => const ObjetosPage()),
-            );
-          } else if (index == 4) { // Navegar a usuarios
-            Navigator.push(
-              context, 
-              MaterialPageRoute(builder: (context) => const UsuariosPage()),
-            );
-          } else if (index == 5) { // Navegar a Reportes
-            Navigator.push(
-              context, 
-              MaterialPageRoute(builder: (context) => const ReportesPage()),
-            );
-          } else {
-            Navigator.push(
-              context, 
-              MaterialPageRoute(builder: (context) => const ConfiguracionPage()),
-            );
-          }
-        },
+        onTap: () => setState(() => _selectedIndex = index),
         dense: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       ),
     );
   }
 
-  // HEADER SUPERIOR
   Widget _buildHeader() {
+    final String userName = usuario?.nombreCompleto ?? 'Administrador';
+    final String userRole = usuario?.rolDisplay ?? 'Administrador';
+
     return Container(
-      height: 70,
+      height: 80,
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
+          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 2)),
         ],
       ),
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Row(
         children: [
-          // Información del usuario
+          Container(
+            width: 50,
+            height: 50,
+            decoration: BoxDecoration(
+              color: const Color(0xFF4FC3C3),
+              borderRadius: BorderRadius.circular(25),
+            ),
+            child: Center(
+              child: Text(
+                usuario?.iniciales ?? 'AD',
+                style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Bienvenida,',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.black54,
-                  ),
-                ),
+                const Text('Bienvenido,', style: TextStyle(fontSize: 12, color: Colors.black54)),
                 Row(
                   children: [
-                    Text(
-                      userName,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF2C3E50),
+                    Flexible(
+                      child: Text(
+                        userName,
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2C3E50)),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                       decoration: BoxDecoration(
                         color: const Color(0xFF4FC3C3).withOpacity(0.15),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Text(
-                        '$userRole — $userProgram',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: Color(0xFF2C3E50),
-                          fontWeight: FontWeight.w500,
-                        ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.admin_panel_settings, size: 14, color: Color(0xFF2C3E50)),
+                          const SizedBox(width: 4),
+                          Text(userRole, style: const TextStyle(fontSize: 11, color: Color(0xFF2C3E50), fontWeight: FontWeight.w600)),
+                        ],
                       ),
                     ),
                   ],
@@ -308,15 +398,17 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
           ),
           
-          // Iconos de acción rápida
+          if (totalSolicitudesPendientes > 0)
+            _buildHeaderIcon(Icons.notifications_active, totalSolicitudesPendientes),
+          const SizedBox(width: 12),
+          IconButton(
+            icon: const Icon(Icons.refresh, color: Color(0xFF2C3E50)),
+            onPressed: _refreshData,
+            tooltip: 'Actualizar datos',
+          ),
           IconButton(
             icon: const Icon(Icons.settings, color: Color(0xFF2C3E50)),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const ConfiguracionPage()),
-              );
-            },
+            onPressed: () => setState(() => _selectedIndex = 6),
           ),
           const SizedBox(width: 12),
           IconButton(
@@ -326,21 +418,15 @@ class _DashboardPageState extends State<DashboardPage> {
                 context: context,
                 builder: (context) => AlertDialog(
                   title: const Text('Cerrar sesión'),
-                  content: const Text('¿Estás segura de que quieres cerrar sesión?'),
+                  content: const Text('¿Estás seguro de que quieres cerrar sesión?'),
                   actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Cancelar'),
-                    ),
+                    TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
                     TextButton(
                       onPressed: () {
-                        Navigator.pushAndRemoveUntil(
-                          context,
-                          MaterialPageRoute(builder: (context) => const LoginPage()),
-                          (route) => false,
-                        );
+                        Provider.of<AuthProvider>(context, listen: false).logout();
+                        Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
                       },
-                      child: const Text('Cerrar sesión'),
+                      child: const Text('Cerrar sesión', style: TextStyle(color: Colors.red)),
                     ),
                   ],
                 ),
@@ -356,40 +442,21 @@ class _DashboardPageState extends State<DashboardPage> {
     return Container(
       width: 42,
       height: 42,
-      decoration: BoxDecoration(
-        color: Colors.grey[100],
-        borderRadius: BorderRadius.circular(10),
-      ),
+      decoration: BoxDecoration(color: Colors.grey[100], borderRadius: BorderRadius.circular(10)),
       child: Stack(
         children: [
-          Center(
-            child: Icon(
-              icon,
-              color: const Color(0xFF2C3E50),
-              size: 22,
-            ),
-          ),
+          Center(child: Icon(icon, color: const Color(0xFF2C3E50), size: 22)),
           if (badgeCount > 0)
             Positioned(
               top: 8,
               right: 8,
               child: Container(
                 padding: const EdgeInsets.all(4),
-                decoration: const BoxDecoration(
-                  color: Colors.red,
-                  shape: BoxShape.circle,
-                ),
-                constraints: const BoxConstraints(
-                  minWidth: 16,
-                  minHeight: 16,
-                ),
+                decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+                constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
                 child: Text(
-                  badgeCount.toString(),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 9,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  badgeCount > 99 ? '99+' : badgeCount.toString(),
+                  style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -399,36 +466,129 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  // CONTENIDO PRINCIPAL - DASHBOARD PARA SOLICITANTE
-  Widget _buildMainContent() {
-    return Container(
-      color: Colors.grey[100],
+  Widget _buildDashboardContent() {
+    if (errorMessage != null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
+            const SizedBox(height: 16),
+            const Text('Error al cargar datos', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 40),
+              child: Text(
+                errorMessage!,
+                style: const TextStyle(fontSize: 14, color: Colors.red),
+                textAlign: TextAlign.center,
+              ),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed: _refreshData,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Reintentar'),
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF4FC3C3)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _refreshData,
       child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // BLOQUE 1: Mis Reservas Activas
-            _buildSectionTitle('Mis Reservas Activas', Icons.event_available),
+            _buildStatsCards(),
+            const SizedBox(height: 32),
+            _buildSectionTitle('Solicitudes Pendientes', Icons.pending_actions),
             const SizedBox(height: 16),
-            _buildActiveReservations(),
-            
+            _buildPendingRequests(),
             const SizedBox(height: 32),
-            
-            // BLOQUE 2: Reservar un laboratorio
-            _buildQuickAction(),
-            
+            _buildQuickActions(),
             const SizedBox(height: 32),
-            
-            // BLOQUE 3: Historial de solicitudes
-            _buildSectionTitle('Historial de Solicitudes', Icons.history),
+            _buildSectionTitle('Actividad Reciente', Icons.history),
             const SizedBox(height: 16),
             _buildRequestHistory(),
-            
             const SizedBox(height: 32),
-            
-            // Footer
             _buildFooter(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatsCards() {
+    if (isLoadingStats) {
+      return SizedBox(
+        height: 200,
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(height: 16),
+              Text('Cargando estadísticas...', style: TextStyle(color: Colors.grey[600])),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          child: _buildStatCard('Pendientes', totalSolicitudesPendientes.toString(), Icons.hourglass_empty, Colors.orange, () => setState(() => _selectedIndex = 1)),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: _buildStatCard('Aprobadas', totalSolicitudesAprobadas.toString(), Icons.check_circle, Colors.green, () => setState(() => _selectedIndex = 1)),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: _buildStatCard('Laboratorios', totalLaboratorios.toString(), Icons.domain, const Color(0xFF4FC3C3), () => setState(() => _selectedIndex = 2)),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: _buildStatCard('Objetos', totalObjetos.toString(), Icons.inventory_2, const Color(0xFF5DADE2), () => setState(() => _selectedIndex = 3)),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStatCard(String label, String value, IconData icon, Color color, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 2))],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(10)),
+                  child: Icon(icon, color: color, size: 28),
+                ),
+                Icon(Icons.arrow_forward, color: Colors.grey[400], size: 20),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(value, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Color(0xFF2C3E50))),
+            const SizedBox(height: 4),
+            Text(label, style: TextStyle(fontSize: 14, color: Colors.grey[600])),
           ],
         ),
       ),
@@ -440,159 +600,98 @@ class _DashboardPageState extends State<DashboardPage> {
       children: [
         Icon(icon, color: const Color(0xFF2C3E50), size: 24),
         const SizedBox(width: 12),
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF2C3E50),
-          ),
-        ),
+        Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF2C3E50))),
       ],
     );
   }
 
-  Widget _buildActiveReservations() {
-    // Simulación de datos (vendrían de tu API Django)
-    final reservations = [
-      {
-        'lab': 'Laboratorio de Química 301',
-        'date': '26 Oct 2025',
-        'time': '14:00 - 16:00',
-        'status': 'Aprobada',
-        'statusColor': Colors.green,
-      },
-      {
-        'lab': 'Laboratorio de Física 205',
-        'date': '28 Oct 2025',
-        'time': '10:00 - 12:00',
-        'status': 'Pendiente',
-        'statusColor': Colors.orange,
-      },
-    ];
+  Widget _buildPendingRequests() {
+    if (isLoadingRequests) {
+      return SizedBox(
+        height: 200,
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(height: 16),
+              Text('Cargando solicitudes...', style: TextStyle(color: Colors.grey[600])),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (pendingRequests.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(40),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+        child: Center(
+          child: Column(
+            children: [
+              Icon(Icons.check_circle_outline, size: 64, color: Colors.grey[400]),
+              const SizedBox(height: 16),
+              Text('¡Todo al día! No hay solicitudes pendientes', style: TextStyle(fontSize: 16, color: Colors.grey[600])),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Column(
-      children: reservations.map((reservation) {
+      children: pendingRequests.map((solicitud) {
+        final fechaStr = '${solicitud.fechaSolicitud.day}/${solicitud.fechaSolicitud.month}/${solicitud.fechaSolicitud.year}';
+
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 10,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            border: Border.all(color: Colors.orange.withOpacity(0.3), width: 2),
+            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 2))],
           ),
           child: Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF4FC3C3).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.science,
-                  color: Color(0xFF4FC3C3),
-                  size: 28,
-                ),
+                decoration: BoxDecoration(color: Colors.orange.withOpacity(0.1), borderRadius: BorderRadius.circular(10)),
+                child: const Icon(Icons.pending_actions, color: Colors.orange, size: 28),
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      reservation['lab'] as String,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF2C3E50),
-                      ),
-                    ),
+                    Text(solicitud.laboratorioNombre, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF2C3E50))),
+                    const SizedBox(height: 4),
+                    Text(solicitud.asignatura, style: TextStyle(fontSize: 13, color: Colors.grey[600])),
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        Icon(
-                          Icons.calendar_today,
-                          size: 14,
-                          color: Colors.grey[600],
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          reservation['date'] as String,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey[600],
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Icon(
-                          Icons.access_time,
-                          size: 14,
-                          color: Colors.grey[600],
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          reservation['time'] as String,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey[600],
-                          ),
-                        ),
+                        Icon(Icons.person, size: 14, color: Colors.grey[500]),
+                        const SizedBox(width: 4),
+                        Text(solicitud.usuario?.nombreCompleto ?? 'Usuario #${solicitud.usuarioId}', style: TextStyle(fontSize: 12, color: Colors.grey[500])),
+                        const SizedBox(width: 12),
+                        Icon(Icons.calendar_today, size: 14, color: Colors.grey[500]),
+                        const SizedBox(width: 4),
+                        Text(fechaStr, style: TextStyle(fontSize: 12, color: Colors.grey[500])),
                       ],
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 16),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
+              ElevatedButton.icon(
+                onPressed: () => setState(() => _selectedIndex = 1),
+                icon: const Icon(Icons.visibility, size: 18),
+                label: const Text('Revisar'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF4FC3C3),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
-                decoration: BoxDecoration(
-                  color: (reservation['statusColor'] as Color).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  reservation['status'] as String,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: reservation['statusColor'] as Color,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              PopupMenuButton(
-                icon: const Icon(Icons.more_vert, color: Color(0xFF2C3E50)),
-                itemBuilder: (context) => [
-                  const PopupMenuItem(
-                    value: 'details',
-                    child: Row(
-                      children: [
-                        Icon(Icons.info_outline, size: 18),
-                        SizedBox(width: 8),
-                        Text('Ver detalles'),
-                      ],
-                    ),
-                  ),
-                  const PopupMenuItem(
-                    value: 'cancel',
-                    child: Row(
-                      children: [
-                        Icon(Icons.cancel_outlined, size: 18, color: Colors.red),
-                        SizedBox(width: 8),
-                        Text('Cancelar', style: TextStyle(color: Colors.red)),
-                      ],
-                    ),
-                  ),
-                ],
               ),
             ],
           ),
@@ -601,117 +700,90 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _buildQuickAction() {
-    return Container(
-      padding: const EdgeInsets.all(32),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF4FC3C3), Color(0xFF3A9D9D)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+  Widget _buildQuickActions() {
+    return Row(
+      children: [
+        Expanded(
+          child: _buildActionCard('Nueva Reserva', 'Crear solicitud manual', Icons.add_circle_outline, const Color(0xFF4FC3C3), () => setState(() => _selectedIndex = 1)),
         ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF4FC3C3).withOpacity(0.3),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(12),
+        const SizedBox(width: 16),
+        Expanded(
+          child: _buildActionCard('Gestionar Labs', 'Ver y editar laboratorios', Icons.domain, const Color(0xFF5DADE2), () => setState(() => _selectedIndex = 2)),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: _buildActionCard('Ver Reportes', 'Análisis y estadísticas', Icons.bar_chart, const Color(0xFF9B59B6), () => setState(() => _selectedIndex = 5)),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActionCard(String title, String subtitle, IconData icon, Color color, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 2))],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(10)),
+              child: Icon(icon, color: color, size: 32),
             ),
-            child: const Icon(
-              Icons.add_circle_outline,
-              color: Colors.white,
-              size: 48,
-            ),
-          ),
-          const SizedBox(width: 24),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Reservar un Laboratorio',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'Crea una nueva solicitud de reserva en pocos pasos',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const ReservasPage()),
-            );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: const Color(0xFF4FC3C3),
-              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              elevation: 0,
-            ),
-            child: const Row(
-              children: [
-                Text(
-                  'Crear Solicitud',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                SizedBox(width: 8),
-                Icon(Icons.arrow_forward, size: 20),
-              ],
-            ),
-          ),
-        ],
+            const SizedBox(height: 16),
+            Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2C3E50))),
+            const SizedBox(height: 4),
+            Text(subtitle, style: TextStyle(fontSize: 13, color: Colors.grey[600])),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildRequestHistory() {
-    final history = [
-      {'lab': 'Lab. Biología 101', 'date': '20 Oct 2025', 'status': 'Completada', 'color': Colors.blue},
-      {'lab': 'Lab. Química 301', 'date': '15 Oct 2025', 'status': 'Completada', 'color': Colors.blue},
-      {'lab': 'Lab. Física 205', 'date': '10 Oct 2025', 'status': 'Cancelada', 'color': Colors.red},
-      {'lab': 'Lab. Informática 402', 'date': '05 Oct 2025', 'status': 'Completada', 'color': Colors.blue},
-      {'lab': 'Lab. Química 302', 'date': '01 Oct 2025', 'status': 'Completada', 'color': Colors.blue},
-    ];
+    if (isLoadingRequests) {
+      return SizedBox(
+        height: 200,
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(height: 16),
+              Text('Cargando historial...', style: TextStyle(color: Colors.grey[600])),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (recentRequests.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(40),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+        child: Center(
+          child: Column(
+            children: [
+              Icon(Icons.inbox, size: 64, color: Colors.grey[400]),
+              const SizedBox(height: 16),
+              Text('No hay actividad reciente', style: TextStyle(fontSize: 16, color: Colors.grey[600])),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 2))],
       ),
       child: Column(
         children: [
@@ -719,49 +791,64 @@ class _DashboardPageState extends State<DashboardPage> {
             padding: const EdgeInsets.all(20),
             child: Row(
               children: [
-                const Text(
-                  'Últimas 5 solicitudes',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF2C3E50),
-                  ),
-                ),
+                const Text('Últimas solicitudes procesadas', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFF2C3E50))),
                 const Spacer(),
                 TextButton.icon(
-                  onPressed: () {},
-                  icon: const Icon(Icons.filter_list, size: 18),
-                  label: const Text('Filtrar'),
+                  onPressed: () => setState(() => _selectedIndex = 1),
+                  icon: const Icon(Icons.arrow_forward, size: 18),
+                  label: const Text('Ver todas'),
                 ),
               ],
             ),
           ),
           const Divider(height: 1),
-          ...history.map((item) {
-            return ListTile(
-              leading: Icon(
-                Icons.science_outlined,
-                color: item['color'] as Color,
-              ),
-              title: Text(
-                item['lab'] as String,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w500,
-                  color: Color(0xFF2C3E50),
+          ...recentRequests.take(10).map((solicitud) {
+            final estadoId = solicitud.estadoId ?? solicitud.estado?.estadoId ?? 0;
+            Color statusColor;
+            String statusText;
+            IconData statusIcon;
+            
+            switch (estadoId) {
+              case 1:
+                statusColor = Colors.orange;
+                statusText = 'Pendiente';
+                statusIcon = Icons.pending;
+                break;
+              case 2:
+                statusColor = Colors.green;
+                statusText = 'Aprobada';
+                statusIcon = Icons.check_circle;
+                break;
+              case 3:
+                statusColor = Colors.red;
+                statusText = 'Rechazada';
+                statusIcon = Icons.cancel;
+                break;
+              default:
+                statusColor = Colors.grey;
+                statusText = 'Desconocido';
+                statusIcon = Icons.help;
+            }
+
+            final fechaStr = '${solicitud.fechaSolicitud.day}/${solicitud.fechaSolicitud.month}/${solicitud.fechaSolicitud.year}';
+
+            return Container(
+              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Colors.grey[200]!))),
+              child: ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(color: statusColor.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+                  child: Icon(statusIcon, color: statusColor, size: 24),
                 ),
-              ),
-              subtitle: Text(item['date'] as String),
-              trailing: Chip(
-                label: Text(
-                  item['status'] as String,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: item['color'] as Color,
-                    fontWeight: FontWeight.w600,
-                  ),
+                title: Text(solicitud.laboratorioNombre, style: const TextStyle(fontWeight: FontWeight.w500, color: Color(0xFF2C3E50))),
+                subtitle: Text('${solicitud.asignatura} • ${solicitud.usuario?.nombreCompleto ?? "Usuario"} • $fechaStr', style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                trailing: Chip(
+                  label: Text(statusText, style: TextStyle(fontSize: 11, color: statusColor, fontWeight: FontWeight.w600)),
+                  backgroundColor: statusColor.withOpacity(0.1),
+                  side: BorderSide.none,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
-                backgroundColor: (item['color'] as Color).withOpacity(0.1),
-                side: BorderSide.none,
+                onTap: () => setState(() => _selectedIndex = 1),
               ),
             );
           }).toList(),
@@ -776,23 +863,9 @@ class _DashboardPageState extends State<DashboardPage> {
         children: [
           const Divider(),
           const SizedBox(height: 16),
-          Text(
-            '© 2025 AccesLab — Proyecto de Ingeniería de Sistemas, Universidad Cooperativa de Colombia',
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey[600],
-            ),
-            textAlign: TextAlign.center,
-          ),
+          Text('© 2025 AccesLab — Universidad Cooperativa de Colombia', style: TextStyle(fontSize: 12, color: Colors.grey[600]), textAlign: TextAlign.center),
           const SizedBox(height: 4),
-          Text(
-            '"Automatizando la gestión, simplificando la ciencia."',
-            style: TextStyle(
-              fontSize: 11,
-              color: Colors.grey[500],
-              fontStyle: FontStyle.italic,
-            ),
-          ),
+          Text('"Automatizando la gestión, simplificando la ciencia."', style: TextStyle(fontSize: 11, color: Colors.grey[500], fontStyle: FontStyle.italic), textAlign: TextAlign.center),
         ],
       ),
     );
